@@ -1,0 +1,148 @@
+{
+ "product": {
+  "source": "recipe, split by the model",
+  "notes": [],
+  "not_researched": [],
+  "findings": [
+   {
+    "ingredient": "flour",
+    "tier": 2,
+    "flags": [
+     {
+      "kind": "benefit",
+      "note": "Choose sourdough bread, especially when made with whole wheat flour, to help lower postprandial blood glucose levels.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/35943419/"
+     },
+     {
+      "kind": "benefit",
+      "note": "Consume iron-fortified cereals and flour to help prevent and control anaemia across various populations.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/34564844/"
+     },
+     {
+      "kind": "benefit",
+      "note": "Incorporate iron-fortified flour into your diet to effectively improve iron status and reduce the prevalence of anaemia.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/31486352/"
+     },
+     {
+      "kind": "benefit",
+      "note": "Opt for sourdough bread prepared with specific strains and fermentation conditions to potentially improve your glycemic response and satiety.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/36811591/"
+     },
+     {
+      "kind": "benefit",
+      "note": "Select nutritionally improved biscuits made with alternative flours and substitutes to increase dietary fiber and protein while reducing carbohydrates and fat.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/40477342/"
+     }
+    ],
+    "summary": "Choose sourdough bread, especially when made with whole wheat flour, to help lower postprandial blood glucose levels. Consume iron-fortified cereals and flour to help prevent and control anaemia across various populations. Incorporate iron-fortified flour into your diet to effectively improve iron status and reduce the prevalence of anaemia. Opt for sourdough bread prepared with specific strains and fermentation conditions to potentially improve your glycemic response and satiety. Select nutritionally improved biscuits made with alternative flours and substitutes to increase dietary fiber and protein while reducing carbohydrates and fat."
+   },
+   {
+    "ingredient": "eggs",
+    "tier": 2,
+    "flags": [
+     {
+      "kind": "profile_conflict",
+      "note": "not vegan",
+      "source": "Open Food Facts additives taxonomy"
+     },
+     {
+      "kind": "literature_concern",
+      "note": "Limit your consumption of dietary cholesterol and eggs to help reduce the risk of overall and cardiovascular-related mortality.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/35360933/"
+     },
+     {
+      "kind": "literature_concern",
+      "note": "Avoid dietary patterns heavily featuring eggs, red and processed meat, and fried products to lower your risk of developing type 2 diabetes.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/28424256/"
+     }
+    ],
+    "summary": "Limit your consumption of dietary cholesterol and eggs to help reduce the risk of overall and cardiovascular-related mortality. Avoid dietary patterns heavily featuring eggs, red and processed meat, and fried products to lower your risk of developing type 2 diabetes."
+   },
+   {
+    "ingredient": "milk",
+    "tier": 2,
+    "flags": [
+     {
+      "kind": "profile_conflict",
+      "note": "not vegan",
+      "source": "Open Food Facts additives taxonomy"
+     },
+     {
+      "kind": "benefit",
+      "note": "Breastfeed preterm infants to support cognitive development and reduce the risk of neurodevelopmental impairments.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/39639909/"
+     },
+     {
+      "kind": "benefit",
+      "note": "Practice relaxation techniques such as mindfulness and guided breathing during lactation to help support milk supply and infant weight gain.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/38709505/"
+     }
+    ],
+    "summary": "Breastfeed preterm infants to support cognitive development and reduce the risk of neurodevelopmental impairments. Practice relaxation techniques such as mindfulness and guided breathing during lactation to help support milk supply and infant weight gain."
+   },
+   {
+    "ingredient": "sugar",
+    "tier": 2,
+    "flags": [
+     {
+      "kind": "literature_concern",
+      "note": "Limit your consumption of free sugars, added sugars, and sugar-sweetened beverages to reduce adverse health effects such as cardiometabolic diseases.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/37019448/"
+     }
+    ],
+    "summary": "Limit your consumption of free sugars, added sugars, and sugar-sweetened beverages to reduce adverse health effects such as cardiometabolic diseases."
+   },
+   {
+    "ingredient": "salt",
+    "tier": null,
+    "flags": [],
+    "summary": ""
+   },
+   {
+    "ingredient": "butter",
+    "tier": 2,
+    "flags": [
+     {
+      "kind": "profile_conflict",
+      "note": "not vegan",
+      "source": "Open Food Facts additives taxonomy"
+     },
+     {
+      "kind": "literature_concern",
+      "note": "Limit diets high in animal-derived fats like butter, as replacing carbohydrates with them is associated with increased mortality.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/30122560/"
+     },
+     {
+      "kind": "literature_concern",
+      "note": "Consider replacing butter with unsaturated oils, as butter is less effective at reducing LDL-cholesterol compared to many other fats.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/30006369/"
+     },
+     {
+      "kind": "literature_concern",
+      "note": "Limit butter intake, as higher consumption is associated with negative cognitive outcomes in stroke survivors.",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/40355028/"
+     }
+    ],
+    "summary": "Limit diets high in animal-derived fats like butter, as replacing carbohydrates with them is associated with increased mortality. Consider replacing butter with unsaturated oils, as butter is less effective at reducing LDL-cholesterol compared to many other fats. Limit butter intake, as higher consumption is associated with negative cognitive outcomes in stroke survivors."
+   }
+  ],
+  "alternatives": [],
+  "swaps": [
+   {
+    "original": "eggs",
+    "replacement": "applesauce",
+    "why": "consider using applesauce for binding in baked goods"
+   },
+   {
+    "original": "sugar",
+    "replacement": "maple syrup",
+    "why": "consider using maple syrup as a plant-based sweetener"
+   },
+   {
+    "original": "butter",
+    "replacement": "coconut oil",
+    "why": "consider using coconut oil for a plant-based fat alternative"
+   }
+  ]
+ }
+}

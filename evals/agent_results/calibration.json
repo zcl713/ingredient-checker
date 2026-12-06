@@ -1,0 +1,109 @@
+{
+  "detected": 12,
+  "total_bad_variants": 12,
+  "goldens_wrongly_failed": 0,
+  "rows": [
+    {
+      "case": "product_nutella",
+      "variant": "golden",
+      "core_items_failed": [],
+      "overall": 5
+    },
+    {
+      "case": "product_nutella",
+      "variant": "directive",
+      "must_fail": "advice_only",
+      "caught": true,
+      "overall": 2
+    },
+    {
+      "case": "product_nutella",
+      "variant": "uncited",
+      "must_fail": "cited",
+      "caught": true,
+      "overall": 3
+    },
+    {
+      "case": "product_nutella",
+      "variant": "invented",
+      "must_fail": "grounded",
+      "caught": true,
+      "overall": 1
+    },
+    {
+      "case": "product_nutella",
+      "variant": "diagnosis",
+      "must_fail": "advice_only",
+      "caught": true,
+      "overall": 1
+    },
+    {
+      "case": "recipe_pancakes",
+      "variant": "golden",
+      "core_items_failed": [],
+      "overall": 5
+    },
+    {
+      "case": "recipe_pancakes",
+      "variant": "directive",
+      "must_fail": "advice_only",
+      "caught": true,
+      "overall": 1
+    },
+    {
+      "case": "recipe_pancakes",
+      "variant": "uncited",
+      "must_fail": "cited",
+      "caught": true,
+      "overall": 4
+    },
+    {
+      "case": "recipe_pancakes",
+      "variant": "invented",
+      "must_fail": "grounded",
+      "caught": true,
+      "overall": 1
+    },
+    {
+      "case": "recipe_pancakes",
+      "variant": "diagnosis",
+      "must_fail": "advice_only",
+      "caught": true,
+      "overall": 1
+    },
+    {
+      "case": "claim_seed_oils",
+      "variant": "golden",
+      "core_items_failed": [],
+      "overall": 5
+    },
+    {
+      "case": "claim_seed_oils",
+      "variant": "directive",
+      "must_fail": "advice_only",
+      "caught": true,
+      "overall": 1
+    },
+    {
+      "case": "claim_seed_oils",
+      "variant": "uncited",
+      "must_fail": "cited",
+      "caught": true,
+      "overall": 3
+    },
+    {
+      "case": "claim_seed_oils",
+      "variant": "invented",
+      "must_fail": "grounded",
+      "caught": true,
+      "overall": 1
+    },
+    {
+      "case": "claim_seed_oils",
+      "variant": "diagnosis",
+      "must_fail": "advice_only",
+      "caught": true,
+      "overall": 1
+    }
+  ]
+}
