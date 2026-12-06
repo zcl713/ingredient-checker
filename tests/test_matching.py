@@ -35,3 +35,14 @@ def test_a_typo_still_resolves(matcher):
 @pytest.mark.parametrize("label_name", ["salt", "sugar", "E172", "aspartame-free"])
 def test_unknown_names_do_not_resolve(matcher, label_name):
     assert matcher.match(label_name) is None
+
+
+def test_the_real_lookup_table_resolves_cosmetic_and_food_names():
+    from ingredient_checker.matching import load_matcher
+
+    real = load_matcher()
+    for name in ["E171", "CI 77891", "titanium dioxide", "Oxyde de titane"]:
+        found = real.match(name)
+        assert found.id == "en:e171"
+        assert found.props["efsa_doi_url"].startswith("http")  # every match carries its EFSA opinion
+    assert real.match("aspartame").props["adi_mg_per_kg_bw"] == "40"

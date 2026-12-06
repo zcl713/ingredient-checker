@@ -12,8 +12,9 @@ EU_CONCERNS = {"eu_banned", "eu_restricted", "eu_concern"}
 @dataclass(frozen=True)
 class Flag:
     kind: FlagKind
-    tier: int  # 1 EU, 2 systematic review or meta-analysis, 3 single trial, 4 observational or animal
+    tier: int  # 1 EU, 2 systematic review or meta-analysis, 3 single trial, 4 observational or animal; 0 = a Profile fact, not evidence
     source: str
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -21,3 +22,36 @@ class Candidate:
     """A Product considered as a healthier option, with the Flags of all its Ingredients."""
     name: str
     flags: tuple[Flag, ...] = field(default_factory=tuple)
+
+
+@dataclass
+class Profile:
+    """The user's saved constraints, edited in the Profile panel and sent with every request."""
+    vegan: bool = False
+    vegetarian: bool = False
+    allergens: list[str] = field(default_factory=list)  # ids from allergens.EU_ALLERGENS
+    seed_oil_free: bool = False
+    pregnant: bool = False
+    sensitive_skin: bool = False
+    notes: str = ""
+
+
+@dataclass
+class IngredientList:
+    """One clean list, whichever way the user gave the Product."""
+    source: str  # which route produced it, always shown to the user
+    label_names: list[str]
+    product_name: str | None = None
+    allergens_declared: list[str] = field(default_factory=list)  # EU allergen ids the database lists
+    category_tags: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)  # data-quality warnings shown to the user
+
+
+@dataclass
+class IngredientFinding:
+    """A Finding for one Ingredient: its Flags and a plain-words summary."""
+    label_name: str
+    ingredient_id: str | None = None
+    name: str | None = None
+    flags: list[Flag] = field(default_factory=list)
+    summary: str = ""
