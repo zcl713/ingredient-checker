@@ -29,6 +29,15 @@ class NoLLM:
         raise AssertionError("this route must not call the model")
 
 
+class Translator:
+    """Stands in for the model: translates the French list to English, item for item."""
+    english = ["sugar", "palm oil", "hazelnuts", "fat-reduced cocoa", "skimmed milk powder", "whey powder", "emulsifiers: lecithins", "soya", "vanillin"]
+
+    def structured(self, system, user, schema, effort="low", image=None):
+        assert "Translate" in system
+        return schema(ingredients=self.english)
+
+
 def test_barcode_check_digit():
     assert valid_barcode("3017620422003")
     assert not valid_barcode("3017620422004")
@@ -36,11 +45,11 @@ def test_barcode_check_digit():
 
 
 def test_barcode_uses_the_fuller_language_list_and_says_so():
-    result = resolve("3017620422003", off=FakeOFF({"3017620422003": NUTELLA}), llm=NoLLM())
+    result = resolve("3017620422003", off=FakeOFF({"3017620422003": NUTELLA}), llm=Translator())
     assert result.source.startswith("Open Food Facts barcode 3017620422003")
-    assert "hazelnuts" in " ".join(result.label_names).lower() or "noisettes" in " ".join(result.label_names).lower()
-    assert len(result.label_names) >= 7
-    assert any("incomplete" in n for n in result.notes)
+    assert "hazelnuts" in result.label_names  # translated, so PubMed and the EU tables are searched in English
+    assert len(result.label_names) == 9
+    assert any("incomplete" in n for n in result.notes) and any("translated" in n for n in result.notes)
     assert result.allergens_declared == ["milk", "nuts", "soy"]
     assert result.product_name == "Nutella"
 
@@ -62,7 +71,7 @@ def test_split_handles_nested_commas_and_percentages():
 
 def test_name_with_one_exact_match_is_used_and_stated():
     hits = [{"code": "1", "product_name": "Nutella"}]
-    result = resolve("nutella", off=FakeOFF({"1": NUTELLA}, hits), llm=NoLLM())
+    result = resolve("nutella", off=FakeOFF({"1": NUTELLA}, hits), llm=Translator())
     assert "matched by name" in result.source
 
 
@@ -71,3 +80,13 @@ def test_name_with_several_matches_asks_the_user_to_choose():
     result = resolve("nutella", off=FakeOFF({}, hits), llm=NoLLM())
     assert isinstance(result, NeedsChoice)
     assert len(result.options) == 3
+
+
+def test_an_english_list_is_never_sent_to_the_model():
+    english = dict(NUTELLA, ingredients_text="sugar, palm oil, hazelnuts, cocoa", ingredients_text_en="sugar, palm oil, hazelnuts, cocoa", ingredients_text_fr="")
+    result = resolve("3017620422003", off=FakeOFF({"3017620422003": english}), llm=NoLLM())
+    assert result.label_names == ["sugar", "palm oil", "hazelnuts", "cocoa"]
+
+
+def test_sentence_claims_are_not_ingredients():
+    assert split_ingredients("cocoa, vanillin. Sans gluten. Gluten free.") == ["cocoa", "vanillin"]

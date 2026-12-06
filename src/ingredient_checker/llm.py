@@ -44,6 +44,16 @@ class LiteratureReading(BaseModel):
     items: list[LiteratureItem]
 
 
+class Swap(BaseModel):
+    original: str
+    replacement: str
+    why: str
+
+
+class Swaps(BaseModel):
+    swaps: list[Swap]
+
+
 class Queries(BaseModel):
     queries: list[str]
 
@@ -82,12 +92,18 @@ class GeminiLLM:
 
     def __init__(self, model: str = MODEL):
         self.model = model
+        self.usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
 
     def _call(self, messages: list[dict], effort: str, **kwargs):
         import litellm
 
         extra = {"vertex_location": LOCATION} if self.model.startswith("vertex_ai/") else {}
-        return litellm.completion(model=self.model, messages=messages, reasoning_effort=effort, **extra, **kwargs)
+        response = litellm.completion(model=self.model, messages=messages, reasoning_effort=effort, **extra, **kwargs)
+        u = getattr(response, "usage", None)
+        self.usage["calls"] += 1
+        self.usage["prompt_tokens"] += getattr(u, "prompt_tokens", 0) or 0
+        self.usage["completion_tokens"] += getattr(u, "completion_tokens", 0) or 0
+        return response
 
     def structured(self, system, user, schema, effort="low", image=None):
         content: list | str = user

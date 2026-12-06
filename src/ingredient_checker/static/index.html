@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingredient Checker</title>
+<style>
+  :root { --bg:#f7f6f2; --card:#fff; --ink:#1d2320; --muted:#667069; --line:#e3e1d9; --green:#2f7d4f; --red:#b4443a; --amber:#b27a1c; --blue:#2f5f9e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:14px 22px; border-bottom:1px solid var(--line); background:var(--card); display:flex; align-items:baseline; gap:14px; }
+  header h1 { font-size:18px; margin:0; } header span { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns:290px 1fr; gap:18px; padding:18px 22px; max-width:1200px; margin:0 auto; }
+  @media (max-width:820px){ main{grid-template-columns:1fr;} }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  h2 { font-size:14px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  label.row { display:flex; align-items:center; gap:8px; padding:2px 0; cursor:pointer; }
+  .allergens { display:grid; grid-template-columns:1fr 1fr; gap:0 8px; font-size:13px; }
+  textarea, input[type=text] { width:100%; font:inherit; border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  #log { display:flex; flex-direction:column; gap:12px; margin-bottom:14px; }
+  .msg { padding:10px 14px; border-radius:10px; white-space:pre-wrap; }
+  .user { background:#e8efe9; align-self:flex-end; max-width:80%; }
+  .bot { background:var(--card); border:1px solid var(--line); }
+  .bar { display:flex; gap:8px; align-items:center; }
+  .bar input[type=text] { flex:1; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--green); background:var(--green); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--green); } button:disabled { opacity:.5; cursor:wait; }
+  table { width:100%; border-collapse:collapse; font-size:14px; margin-top:6px; }
+  th,td { text-align:left; padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
+  .chip { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; margin:1px 3px 1px 0; color:#fff; }
+  .profile_conflict,.eu_banned { background:var(--red); } .eu_restricted,.eu_concern,.literature_concern { background:var(--amber); }
+  .benefit { background:var(--green); } .none { background:#9aa39c; }
+  .tier { font-size:11px; background:#eef0ec; color:var(--muted); border-radius:4px; padding:0 5px; margin-left:3px; }
+  .note { color:var(--muted); font-size:13px; } .warn { color:var(--amber); font-size:13px; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; } @media (max-width:700px){ .cols{grid-template-columns:1fr;} }
+  details { margin-top:10px; } summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  pre { background:#f1f0ea; padding:8px; border-radius:8px; overflow:auto; font-size:12px; }
+  a { color:var(--blue); }
+</style>
+</head>
+<body>
+<header><h1>Ingredient Checker</h1><span>Advice based on EU opinions first, then systematic reviews. Not medical advice.</span></header>
+<main>
+  <aside>
+    <div class="card" id="profile">
+      <h2>Your profile</h2>
+      <label class="row"><input type="checkbox" data-k="vegan"> Vegan</label>
+      <label class="row"><input type="checkbox" data-k="vegetarian"> Vegetarian</label>
+      <label class="row"><input type="checkbox" data-k="seed_oil_free"> Seed-oil-free</label>
+      <label class="row"><input type="checkbox" data-k="pregnant"> Pregnant</label>
+      <label class="row"><input type="checkbox" data-k="sensitive_skin"> Sensitive skin</label>
+      <h2 style="margin-top:12px">Allergies (EU 14)</h2>
+      <div class="allergens" id="allergens"></div>
+      <h2 style="margin-top:12px">Other notes</h2>
+      <textarea id="notes" rows="2" placeholder="anything else the advisor should know"></textarea>
+      <p class="note" id="saved">Saved in this browser. You can also say it in chat ("I'm vegan").</p>
+    </div>
+  </aside>
+  <section>
+    <div id="log"></div>
+    <div class="card">
+      <div class="bar">
+        <input type="text" id="msg" placeholder="Barcode, product name, ingredient list, recipe, or a question like 'are seed oils bad?'">
+        <input type="file" id="photo" accept="image/*" hidden>
+        <button class="ghost" id="photoBtn" title="Attach a photo of a label or barcode">Photo</button>
+        <button id="send">Check</button>
+      </div>
+      <p class="note" id="attached" style="margin:6px 0 0"></p>
+    </div>
+  </section>
+</main>
+<script>
+const ALLERGENS = ["gluten","crustaceans","eggs","fish","peanuts","soy","milk","nuts","celery","mustard","sesame","sulphites","lupin","molluscs"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---- Profile: the source of truth is this browser (localStorage), sent with every request ----
+let profile = JSON.parse(localStorage.getItem("ic_profile") || "{}");
+let sessionId = localStorage.getItem("ic_session") || null;
+let photoB64 = null;
+ALLERGENS.forEach(a => $("#allergens").insertAdjacentHTML("beforeend", `<label class="row"><input type="checkbox" data-allergen="${a}"> ${a}</label>`));
+function paintProfile() {
+  document.querySelectorAll("[data-k]").forEach(el => el.checked = !!profile[el.dataset.k]);
+  document.querySelectorAll("[data-allergen]").forEach(el => el.checked = (profile.allergens || []).includes(el.dataset.allergen));
+  $("#notes").value = profile.notes || "";
+}
+function saveProfile() { localStorage.setItem("ic_profile", JSON.stringify(profile)); $("#saved").textContent = "Saved in this browser."; }
+document.querySelectorAll("[data-k]").forEach(el => el.onchange = () => { profile[el.dataset.k] = el.checked; saveProfile(); });
+document.querySelectorAll("[data-allergen]").forEach(el => el.onchange = () => {
+  const set = new Set(profile.allergens || []); el.checked ? set.add(el.dataset.allergen) : set.delete(el.dataset.allergen);
+  profile.allergens = [...set]; saveProfile();
+});
+$("#notes").oninput = e => { profile.notes = e.target.value; saveProfile(); };
+paintProfile();
+
+// ---- Photo ----
+$("#photoBtn").onclick = () => $("#photo").click();
+$("#photo").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const bmp = await createImageBitmap(f); const scale = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = bmp.width * scale; c.height = bmp.height * scale;
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  photoB64 = c.toDataURL("image/jpeg", 0.85).split(",")[1];
+  $("#attached").textContent = "Photo attached: " + f.name;
+};
+
+// ---- Rendering ----
+const chip = f => `<span class="chip ${f.kind}" title="${esc(f.note)}">${esc(f.kind.replace(/_/g," "))}</span>` + (f.tier ? `<span class="tier">tier ${f.tier}</span>` : "");
+const link = s => /^https?:/.test(s) ? `<a href="${esc(s)}" target="_blank" rel="noopener">source</a>` : esc(s);
+function renderProduct(p) {
+  const rows = p.findings.map(f => `<tr><td><b>${esc(f.ingredient)}</b>${f.matched_as ? `<div class="note">${esc(f.matched_as)}</div>` : ""}</td>
+    <td>${f.flags.length ? f.flags.map(chip).join("") : '<span class="chip none">no flag</span>'}</td>
+    <td>${esc(f.summary)} ${f.sources.map(link).join(" ")}${f.flags.filter(x => x.source && !f.sources.includes(x.source)).map(x => link(x.source)).join(" ")}</td></tr>`).join("");
+  const alts = p.alternatives.length ? `<h2 style="margin-top:14px">Healthier options</h2><table><tr><th>Product</th><th>Flags</th></tr>` +
+    p.alternatives.map(a => `<tr><td>${esc(a.name)} <span class="note">${esc(a.barcode)}</span></td><td>${a.flags.length ? a.flags.map(chip).join("") : '<span class="chip benefit">no flags</span>'}</td></tr>`).join("") + "</table>" : "";
+  const swaps = p.swaps.length ? `<h2 style="margin-top:14px">Possible swaps</h2><table>` + p.swaps.map(s => `<tr><td>${esc(s.original)} &rarr; <b>${esc(s.replacement)}</b></td><td>${esc(s.why)}</td></tr>`).join("") + "</table>" : "";
+  return `<div class="card"><h2>${esc(p.name || "Ingredient breakdown")}</h2><div class="note">Source used: ${esc(p.source)}</div>
+    ${p.notes.map(n => `<div class="warn">${esc(n)}</div>`).join("")}
+    <table><tr><th>Ingredient</th><th>Flags</th><th>What the evidence says</th></tr>${rows}</table>
+    ${p.not_researched.length ? `<div class="note">Not researched (limit reached): ${p.not_researched.map(esc).join(", ")}</div>` : ""}${alts}${swaps}</div>`;
+}
+function renderDebate(d) {
+  const side = (t, c) => `<div class="card"><h2>${t}</h2><div style="white-space:pre-wrap">${esc(c.argument)}</div>${c.pmids.map(id => `<a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">PMID ${id}</a> <span class="tier">tier 2</span> ${esc(d.papers[id] || "")}<br>`).join("")}</div>`;
+  const v = d.verdict;
+  return `<div class="cols">${side("For", d.for)}${side("Against", d.against)}</div>
+    <div class="card" style="margin-top:12px"><h2>Judge: ${esc(v.conclusion.replace("_"," "))}</h2>${esc(v.summary)}
+    <div class="note">Strength for ${v.for_strength}/4, against ${v.against_strength}/4. Reasoning inspected: ${d.reasoning_inspected ? "yes" : "no"}. Cherry-picking check: ${esc(v.cherry_picking)}</div></div>`;
+}
+function renderChoice(opts) {
+  return `<div class="card"><h2>Which product?</h2>${opts.map(o => `<div><a href="#" data-pick="${esc(o.code)}">${esc(o.product_name)}</a> <span class="note">${esc(o.code)}</span></div>`).join("")}</div>`;
+}
+function renderTrace(r) {
+  const t = r.tokens || {};
+  return `<details><summary>Trace: ${r.tool_calls.length} tool call(s), ${t.model_calls ?? 0} pipeline model call(s), ${(t.agent||0)+(t.pipeline_prompt||0)+(t.pipeline_completion||0)} tokens</summary>
+    <pre>${esc(r.tool_calls.map(c => `TOOL ${c.name}(${JSON.stringify(c.args)}) -> ${c.result_chars} chars`).concat(r.trace).join("\n"))}
+${r.guardrail ? `guardrail: ${r.guardrail.passed ? "passed" : "replaced with safe reply"} after ${r.guardrail.attempts} attempt(s)` : ""}
+tokens: agent ${t.agent||0}, pipeline prompt ${t.pipeline_prompt||0}, pipeline completion ${t.pipeline_completion||0}</pre></details>`;
+}
+
+const log = $("#log");
+function add(cls, html) { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; log.appendChild(d); d.scrollIntoView({behavior:"smooth", block:"end"}); return d; }
+
+async function send(text) {
+  const message = text ?? $("#msg").value.trim();
+  if (!message && !photoB64) return;
+  add("msg user", esc(message || "(photo)"));
+  $("#msg").value = ""; $("#send").disabled = true;
+  const wait = add("note", "Checking sources&hellip; a first lookup can take up to a minute.");
+  try {
+    const res = await fetch("/api/chat", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ message, session_id: sessionId, profile, image_b64: photoB64 }) });
+    const r = await res.json(); wait.remove();
+    sessionId = r.session_id; localStorage.setItem("ic_session", sessionId);
+    if (r.profile_changed) { profile = r.profile; saveProfile(); paintProfile(); }
+    add("msg bot", esc(r.reply));
+    if (r.needs_choice) add("", renderChoice(r.needs_choice));
+    if (r.product) add("", renderProduct(r.product));
+    if (r.debate) add("", renderDebate(r.debate));
+    add("", renderTrace(r));
+  } catch (e) { wait.remove(); add("msg bot", "The request failed: " + esc(e.message)); }
+  photoB64 = null; $("#attached").textContent = ""; $("#photo").value = ""; $("#send").disabled = false;
+}
+$("#send").onclick = () => send();
+$("#msg").onkeydown = e => { if (e.key === "Enter") send(); };
+log.onclick = e => { const a = e.target.closest("[data-pick]"); if (a) { e.preventDefault(); send(a.dataset.pick); } };
+</script>
+</body>
+</html>
