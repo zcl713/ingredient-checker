@@ -6,11 +6,26 @@ Model and region are read from the environment so they can change without code e
 """
 import base64
 import os
+from pathlib import Path
 from typing import Protocol, TypeVar
 
 from pydantic import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
+
+def load_env(path: Path | None = None) -> None:
+    """Read KEY=value lines from a .env file into the environment. Real environment variables win."""
+    path = path or Path(__file__).resolve().parents[2] / ".env"
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, sep, value = line.strip().partition("=")
+        value = value.strip().strip("\"'")
+        if sep and value and not key.startswith("#"):
+            os.environ.setdefault(key.strip(), value)
+
+
+load_env()
 
 MODEL = os.environ.get("INGREDIENT_MODEL", "vertex_ai/gemini-3.5-flash-lite")
 LOCATION = os.environ.get("INGREDIENT_LOCATION", "global")

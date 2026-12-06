@@ -10,7 +10,7 @@ Evidence order: **EU sources first** (EFSA opinions, EU allergen law), then **sy
 
 ```bash
 pip install -r requirements.txt          # Python 3.11+
-cp .env.example .env                     # then set GOOGLE_CLOUD_PROJECT
+cp .env.example .env                     # .env is git-ignored (it holds your settings); set GOOGLE_CLOUD_PROJECT in it
 gcloud auth application-default login    # Gemini runs on Vertex AI, as in the course examples
 PYTHONPATH=src uvicorn ingredient_checker.app:app --port 8080
 ```
