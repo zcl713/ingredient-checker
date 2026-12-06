@@ -1,0 +1,92 @@
+"""Evidence for one Ingredient: the EU first, then systematic reviews, never an invented citation."""
+import re
+from dataclasses import dataclass, replace
+from typing import Protocol
+
+from ingredient_checker.llm import LLM, LiteratureReading, OpinionReading
+from ingredient_checker.matching import Ingredient
+from ingredient_checker.models import Flag, IngredientFinding
+
+
+@dataclass
+class Opinion:
+    doi_url: str
+    title: str
+    text: str  # already trimmed to the sections that matter
+
+
+@dataclass
+class Paper:
+    pmid: str
+    title: str
+    abstract: str
+
+
+class OpinionSource(Protocol):
+    def get(self, doi_url: str, name: str | None = None, e_number: str | None = None) -> Opinion | None: ...
+
+
+class ReviewSource(Protocol):
+    def search(self, term: str, n: int = 5) -> list[Paper]: ...
+
+
+_OPINION_SYSTEM = (
+    "You read an EFSA scientific opinion excerpt about a food additive. Say what the EU's safety conclusion is: "
+    "no_concern, concern, restricted (an intake limit applies), banned, or unclear. Copy ONE sentence word-for-word "
+    "from the excerpt as `quote` that supports the stance. Do not paraphrase the quote. Summarise in one plain sentence "
+    "using advice-only language (never tell the reader what to do)."
+)
+_LIT_SYSTEM = (
+    "You read abstracts of systematic reviews and meta-analyses about an ingredient. For each abstract that bears on "
+    "health, give direction: concern, benefit, or neutral, and a one-sentence plain summary in advice-only language. "
+    "Use only the PMIDs given. Never add a PMID that is not in the list."
+)
+_STANCE_FLAG = {"concern": "eu_concern", "restricted": "eu_restricted", "banned": "eu_banned"}
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+def _from_opinion(finding: IngredientFinding, ingredient: Ingredient, opinions: OpinionSource, llm: LLM) -> IngredientFinding | None:
+    doi = ingredient.props.get("efsa_doi_url")
+    opinion = opinions.get(doi, ingredient.name, ingredient.props.get("e_number")) if doi else None
+    if not opinion:
+        return None
+    reading = llm.structured(_OPINION_SYSTEM, f"Additive: {ingredient.name}\n\n{opinion.title}\n\n{opinion.text}", OpinionReading)
+    # The quote must really be in the opinion, otherwise the model made it up.
+    if reading.stance == "unclear" or not reading.quote or _norm(reading.quote) not in _norm(opinion.text):
+        return None
+    flags = list(finding.flags)
+    kind = _STANCE_FLAG.get(reading.stance)
+    if kind and not any(f.kind == kind for f in flags):
+        flags.append(Flag(kind, 1, opinion.doi_url, reading.quote))
+    return replace(finding, flags=flags, summary=reading.summary, tier=1, sources=finding.sources + [opinion.doi_url])
+
+
+def _from_literature(finding: IngredientFinding, term: str, reviews: ReviewSource, llm: LLM) -> IngredientFinding:
+    papers = reviews.search(f"{term} AND (systematic[sb] OR meta-analysis[pt])", 5)
+    if not papers:
+        return replace(finding, summary="No strong evidence found: no EU opinion and no systematic review or meta-analysis turned up.", tier=None)
+    listing = "\n\n".join(f"PMID {p.pmid}: {p.title}\n{p.abstract}" for p in papers)
+    reading = llm.structured(_LIT_SYSTEM, f"Ingredient: {term}\n\n{listing}", LiteratureReading)
+    known = {p.pmid for p in papers}
+    items = [i for i in reading.items if i.pmid in known and i.direction in ("concern", "benefit")]
+    if not items:
+        return replace(finding, summary="No strong evidence found: the reviews retrieved did not bear on health effects.", tier=None)
+    flags = list(finding.flags)
+    sources = list(finding.sources)
+    for item in items:
+        url = f"https://pubmed.ncbi.nlm.nih.gov/{item.pmid}/"
+        flags.append(Flag("literature_concern" if item.direction == "concern" else "benefit", 2, url, item.summary))
+        sources.append(url)
+    return replace(finding, flags=flags, sources=sources, tier=2, summary=" ".join(i.summary for i in items))
+
+
+def find_evidence(finding: IngredientFinding, ingredient: Ingredient | None, opinions: OpinionSource, reviews: ReviewSource, llm: LLM) -> IngredientFinding:
+    if ingredient is not None:
+        result = _from_opinion(finding, ingredient, opinions, llm)
+        if result:
+            return result
+    term = ingredient.name if ingredient else finding.label_name
+    return _from_literature(finding, term, reviews, llm)

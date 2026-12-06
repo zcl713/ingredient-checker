@@ -1,0 +1,105 @@
+"""The model seam. Everything that needs Gemini goes through LLM, so tests use a fake.
+
+Model and region are read from the environment so they can change without code edits:
+    INGREDIENT_MODEL     default vertex_ai/gemini-3.5-flash-lite
+    INGREDIENT_LOCATION  default global   (Vertex AI region, as in the course examples)
+"""
+import base64
+import os
+from typing import Protocol, TypeVar
+
+from pydantic import BaseModel
+
+T = TypeVar("T", bound=BaseModel)
+
+MODEL = os.environ.get("INGREDIENT_MODEL", "vertex_ai/gemini-3.5-flash-lite")
+LOCATION = os.environ.get("INGREDIENT_LOCATION", "global")
+
+
+# --- Structured outputs the model must produce -----------------------------------------
+
+class LabelReading(BaseModel):
+    barcode: str | None = None
+    ingredients_text: str | None = None
+    product_name: str | None = None
+
+
+class RecipeIngredients(BaseModel):
+    ingredients: list[str]
+
+
+class OpinionReading(BaseModel):
+    stance: str  # no_concern | concern | restricted | banned | unclear
+    quote: str   # a sentence copied word-for-word from the opinion text that supports the stance
+    summary: str
+
+
+class LiteratureItem(BaseModel):
+    pmid: str
+    direction: str  # concern | benefit | neutral
+    summary: str
+
+
+class LiteratureReading(BaseModel):
+    items: list[LiteratureItem]
+
+
+class AdviceVerdict(BaseModel):
+    violates: bool
+    reason: str
+
+
+class Case(BaseModel):
+    """One side of a Claim debate."""
+    stance: str
+    argument: str
+    pmids: list[str]
+
+
+class Verdict(BaseModel):
+    """The judge's scored result for a Claim."""
+    summary: str
+    for_strength: int      # 0-4: best Evidence tier cited for (4 = tier 1 ... 1 = tier 4, 0 = nothing)
+    against_strength: int
+    cherry_picking: str    # what, if anything, the judge caught in either side's reasoning
+    conclusion: str        # supported | not_supported | mixed | insufficient
+
+
+class LLM(Protocol):
+    def structured(self, system: str, user: str, schema: type[T], effort: str = "low", image: bytes | None = None) -> T: ...
+
+    def reasoned(self, system: str, user: str, effort: str = "high") -> tuple[str, str]:
+        """Return (answer, reasoning). Reasoning is '' if the model did not return any."""
+        ...
+
+
+class GeminiLLM:
+    """Gemini through LiteLLM, the route the course examples use."""
+
+    def __init__(self, model: str = MODEL):
+        self.model = model
+
+    def _call(self, messages: list[dict], effort: str, **kwargs):
+        import litellm
+
+        extra = {"vertex_location": LOCATION} if self.model.startswith("vertex_ai/") else {}
+        return litellm.completion(model=self.model, messages=messages, reasoning_effort=effort, **extra, **kwargs)
+
+    def structured(self, system, user, schema, effort="low", image=None):
+        content: list | str = user
+        if image is not None:
+            b64 = base64.b64encode(image).decode()
+            content = [{"type": "text", "text": user}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}]
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": content}]
+        reply = self._call(messages, effort, response_format=schema).choices[0].message
+        return schema.model_validate_json(reply.content)
+
+    def reasoned(self, system, user, effort="high"):
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        # The course notes Gemini sometimes skips its thoughts, so retry up to three times.
+        for _ in range(3):
+            message = self._call(messages, effort).choices[0].message
+            reasoning = getattr(message, "reasoning_content", None) or ""
+            if reasoning:
+                return message.content or "", reasoning
+        return message.content or "", ""

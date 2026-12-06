@@ -1,0 +1,93 @@
+"""Seam: evidence. EU opinion first, then systematic reviews. Never an invented citation."""
+from ingredient_checker.evidence import Opinion, Paper, find_evidence
+from ingredient_checker.llm import LiteratureItem, LiteratureReading, OpinionReading
+from ingredient_checker.matching import load_matcher
+from ingredient_checker.models import IngredientFinding
+
+OPINION_TEXT = "The Panel concluded that titanium dioxide can no longer be considered safe as a food additive. A concern for genotoxicity could not be ruled out."
+DOI = "http://dx.doi.org/10.2903/j.efsa.2016.4545"
+
+
+class FakeLLM:
+    def __init__(self, *answers):
+        self.answers = {type(a): a for a in answers}
+
+    def structured(self, system, user, schema, effort="low", image=None):
+        return self.answers[schema]
+
+
+class Opinions:
+    def __init__(self, opinion=None):
+        self.opinion = opinion
+
+    def get(self, doi_url, name=None, e_number=None):
+        return self.opinion
+
+
+class Reviews:
+    def __init__(self, papers=()):
+        self.papers, self.terms = list(papers), []
+
+    def search(self, term, n=5):
+        self.terms.append(term)
+        return self.papers
+
+
+class NoReviews:
+    def search(self, term, n=5):
+        raise AssertionError("an EU opinion was enough; PubMed must not be queried")
+
+
+def e171():
+    ingredient = load_matcher().match("E171")
+    return IngredientFinding("E171", ingredient.id, ingredient.name), ingredient
+
+
+def test_eu_opinion_gives_a_tier_1_finding_and_skips_pubmed():
+    finding, ingredient = e171()
+    reading = OpinionReading(stance="concern", quote="A concern for genotoxicity could not be ruled out.", summary="EFSA could not rule out genotoxicity.")
+    out = find_evidence(finding, ingredient, Opinions(Opinion(DOI, "Re-evaluation of titanium dioxide", OPINION_TEXT)), NoReviews(), FakeLLM(reading))
+    assert out.tier == 1
+    assert [(f.kind, f.tier) for f in out.flags] == [("eu_concern", 1)]
+    assert DOI in out.sources
+    assert "genotoxicity" in out.summary
+
+
+def test_no_concern_opinion_is_tier_1_without_a_flag():
+    finding, ingredient = e171()
+    reading = OpinionReading(stance="no_concern", quote="could not be ruled out", summary="No concern.")
+    out = find_evidence(finding, ingredient, Opinions(Opinion(DOI, "t", OPINION_TEXT)), NoReviews(), FakeLLM(reading))
+    assert out.tier == 1 and out.flags == []
+
+
+def test_a_quote_not_in_the_opinion_is_rejected_and_pubmed_takes_over():
+    finding, ingredient = e171()
+    invented = OpinionReading(stance="banned", quote="The Panel recommends an immediate ban.", summary="made up")
+    lit = LiteratureReading(items=[LiteratureItem(pmid="111", direction="concern", summary="Review links it to inflammation.")])
+    reviews = Reviews([Paper("111", "A review", "abstract")])
+    out = find_evidence(finding, ingredient, Opinions(Opinion(DOI, "t", OPINION_TEXT)), reviews, FakeLLM(invented, lit))
+    assert out.tier == 2 and out.flags[0].kind == "literature_concern"
+    assert reviews.terms  # fell back
+
+
+def test_pubmed_citations_must_come_from_the_search_results():
+    finding = IngredientFinding("palm oil")
+    lit = LiteratureReading(items=[
+        LiteratureItem(pmid="111", direction="concern", summary="real"),
+        LiteratureItem(pmid="999", direction="benefit", summary="invented"),
+    ])
+    out = find_evidence(finding, None, Opinions(), Reviews([Paper("111", "r", "a")]), FakeLLM(lit))
+    assert [f.source for f in out.flags] == ["https://pubmed.ncbi.nlm.nih.gov/111/"]
+    assert all("999" not in s for s in out.sources)
+
+
+def test_a_benefit_from_a_review_is_flagged_as_a_benefit():
+    lit = LiteratureReading(items=[LiteratureItem(pmid="5", direction="benefit", summary="May support heart health.")])
+    out = find_evidence(IngredientFinding("olive oil"), None, Opinions(), Reviews([Paper("5", "r", "a")]), FakeLLM(lit))
+    assert [f.kind for f in out.flags] == ["benefit"] and out.tier == 2
+
+
+def test_nothing_found_says_so_plainly():
+    out = find_evidence(IngredientFinding("obscure thing"), None, Opinions(), Reviews([]), FakeLLM())
+    assert out.tier is None and out.flags == []
+    assert "no strong evidence" in out.summary.lower()

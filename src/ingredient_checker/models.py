@@ -55,3 +55,5 @@ class IngredientFinding:
     name: str | None = None
     flags: list[Flag] = field(default_factory=list)
     summary: str = ""
+    tier: int | None = None  # strongest Evidence tier found, None if nothing strong exists
+    sources: list[str] = field(default_factory=list)
