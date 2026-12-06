@@ -13,7 +13,7 @@ from ingredient_checker.allergens import EU_ALLERGENS
 from ingredient_checker.debate import DebateResult, run_debate
 from ingredient_checker.evidence import find_evidence
 from ingredient_checker.intake import NeedsChoice
-from ingredient_checker.llm import LOCATION, MODEL
+from ingredient_checker.llm import RATE_LIMIT_RETRIES, LOCATION, MODEL
 from ingredient_checker.models import IngredientFinding, Profile
 from ingredient_checker.pipeline import Deps, ProductResult, check_product as run_check_product
 
@@ -149,7 +149,10 @@ Keep the reply short: the page already shows the full ingredient table, so summa
 
 
 def build_agent(model: str = MODEL) -> Agent[State]:
-    settings = {"extra_args": {"vertex_location": LOCATION}} if model.startswith("vertex_ai/") else {}
+    extra = {"num_retries": RATE_LIMIT_RETRIES}  # Vertex answers 429 under load; litellm backs off and retries
+    if model.startswith("vertex_ai/"):
+        extra["vertex_location"] = LOCATION
+    settings = {"extra_args": extra}
     return Agent[State](
         name="Ingredient checker",
         instructions=instructions,

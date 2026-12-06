@@ -29,6 +29,7 @@ load_env()
 
 MODEL = os.environ.get("INGREDIENT_MODEL", "vertex_ai/gemini-3.5-flash-lite")
 LOCATION = os.environ.get("INGREDIENT_LOCATION", "global")
+RATE_LIMIT_RETRIES = 4  # Vertex answers HTTP 429 when calls arrive in bursts
 
 
 # --- Structured outputs the model must produce -----------------------------------------
@@ -113,7 +114,8 @@ class GeminiLLM:
         import litellm
 
         extra = {"vertex_location": LOCATION} if self.model.startswith("vertex_ai/") else {}
-        response = litellm.completion(model=self.model, messages=messages, reasoning_effort=effort, **extra, **kwargs)
+        response = litellm.completion(model=self.model, messages=messages, reasoning_effort=effort,
+                                      num_retries=RATE_LIMIT_RETRIES, **extra, **kwargs)
         u = getattr(response, "usage", None)
         self.usage["calls"] += 1
         self.usage["prompt_tokens"] += getattr(u, "prompt_tokens", 0) or 0

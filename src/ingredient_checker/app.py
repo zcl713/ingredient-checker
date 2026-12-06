@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from ingredient_checker.agent import RecordRun, State, build_agent
-from ingredient_checker.guardrail import check_reply, run_guarded
+from ingredient_checker.guardrail import canonical_links, check_reply, run_guarded
 from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.intake import NeedsChoice
 from ingredient_checker.llm import GeminiLLM
@@ -97,7 +97,7 @@ async def chat(req: ChatRequest):
         return {"session_id": session_id, "reply": f"Something went wrong while checking that ({type(e).__name__}: {e}).",
                 "profile": asdict(state.profile), "profile_changed": False, "trace": state.trace, "tool_calls": hooks.tool_calls, "error": True}
     usage = {k: llm.usage[k] - before[k] for k in llm.usage}
-    return {"session_id": session_id, "reply": reply, "guardrail": {"attempts": attempts, "passed": passed},
+    return {"session_id": session_id, "reply": canonical_links(reply), "guardrail": {"attempts": attempts, "passed": passed},
             "profile": asdict(state.profile), "profile_changed": state.profile_changed,
             "trace": state.trace, "tool_calls": hooks.tool_calls,
             "tokens": {"agent": hooks.total_tokens, "pipeline_prompt": usage["prompt_tokens"], "pipeline_completion": usage["completion_tokens"], "model_calls": usage["calls"]},

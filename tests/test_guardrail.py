@@ -81,3 +81,20 @@ def test_a_failing_reply_is_regenerated_with_feedback_then_replaced_by_a_safe_re
 
     reply, attempts, passed = run_guarded(lambda fb: "You must avoid this.", lambda r: check_reply(r, [], FakeJudge(False)), max_regens=2)
     assert (reply, passed) == (CANNED_REPLY, False) and attempts == 3
+
+
+def test_a_mistyped_pubmed_link_is_repaired_by_its_pmid():
+    from ingredient_checker.guardrail import canonical_links
+
+    bad = "see [PubMed 37019448](https://npm.ncbi.nlm.nih.gov/37019448/) and http://pubmed.ncbi.nlm.nih.gov/20693348"
+    good = canonical_links(bad)
+    assert "https://pubmed.ncbi.nlm.nih.gov/37019448/" in good
+    assert "https://pubmed.ncbi.nlm.nih.gov/20693348/" in good
+    assert "npm." not in good
+
+
+def test_other_links_are_left_alone():
+    from ingredient_checker.guardrail import canonical_links
+
+    text = "[EFSA](https://doi.org/10.2903/j.efsa.2021.6585) and https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8101360/"
+    assert canonical_links(text) == text

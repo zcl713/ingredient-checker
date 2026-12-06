@@ -1,4 +1,4 @@
-# Design facts (scratch, for the student to use in DESIGN.md)
+# Design facts 
 
 Facts and measurements only. DESIGN.md prose must be written by hand, not here.
 
@@ -37,3 +37,12 @@ Hill-climbing log (this is development-set tuning, not a held-out score):
 - Pulled into data/ingredients.sqlite: Union list of food additives (15,768 rows, 36 MB download, aggregated to 325 additive codes), 1,022 authorised health claims, the 14 allergens.
 - Absence from the Union list does NOT mean banned. E250 is filed as "E 249 - 250", E320 as "E 310 - 320", and 532 of the 764 Open Food Facts additives are sub-forms or not E-numbers the EU file names. Code ranges are expanded; only E171 (Reg. (EU) 2022/63) is hard-coded as banned.
 - The first dashboard links I read were mislabelled because the portal page text lagged behind navigation: always wait for the page before reading it.
+
+## First live Gemini run (2026-12-06, local, vertex_ai/gemini-3.5-flash-lite, location global)
+
+- Direct REST call to the global endpoint works from this project; gemini-2.5-flash is NOT available in this project (404), so the model id matters.
+- litellm 1.69.3 (my local pin) builds the wrong host for location=global (HTML 404) and drops Gemini 3 thought signatures on tool calls (HTTP 400 "missing a thought_signature"). litellm >= 1.81 fixes both (tested 1.81.0 and 1.90.0). requirements.txt now says litellm>=1.81; the Cloud Run image installs a current version.
+- Three README tasks on live Gemini, one run each: barcode 76-122 s, recipe 90-108 s, claim debate 124 s (wall clock, includes uncached PubMed/Europe PMC lookups). Individual model calls take 6-18 s (reasoning). Inside the 5-minute grader limit but not by a large margin.
+- Recipe run hit Vertex HTTP 429 (RESOURCE_EXHAUSTED) after two tasks back to back; added num_retries=4 to helper and agent calls.
+- The model once wrote a PubMed link with host "npm.ncbi.nlm.nih.gov"; the citation check only looked at findings, not the reply text. Added canonical_links() which rebuilds PubMed links from the PMID.
+- In one run the agent called check_product twice for one question (model behaviour, not repeated in a second run). Guardrail Check 2 once blocked a reply for recommending ingredient swaps (a false positive on swaps the user asked for).

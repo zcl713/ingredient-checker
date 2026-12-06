@@ -52,6 +52,14 @@ _JUDGE_SYSTEM = (
 )
 
 
+_PUBMED_LINK = re.compile(r"https?://[\w.]*ncbi\.nlm\.nih\.gov/(\d{5,9})/?")
+
+
+def canonical_links(reply: str) -> str:
+    """The model sometimes mistypes a link's host. A PubMed link is rebuilt from its PMID."""
+    return _PUBMED_LINK.sub(lambda m: f"https://pubmed.ncbi.nlm.nih.gov/{m.group(1)}/", reply)
+
+
 def check_citations(findings: list[IngredientFinding]) -> GuardrailResult:
     """Deterministic: every evidence-based flag must carry a source. Profile facts need none."""
     for finding in findings:
