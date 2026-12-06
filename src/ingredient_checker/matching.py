@@ -40,7 +40,11 @@ class Matcher:
         if len(key) < 8:
             return None
         close = difflib.get_close_matches(key, self._by_name, n=1, cutoff=0.9)
-        return self._by_name[close[0]] if close else None
+        if close:
+            return self._by_name[close[0]]
+        # "sunset yellow" for "Sunset yellow FCF": a long enough prefix of exactly one ingredient's name
+        starts = {self._by_name[k].id: self._by_name[k] for k in self._by_name if k.startswith(key)}
+        return next(iter(starts.values())) if len(starts) == 1 else None
 
 
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "ingredients.sqlite"

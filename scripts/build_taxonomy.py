@@ -42,7 +42,7 @@ def main() -> None:
     """)
     for tag, rec in taxonomy.items():
         names = rec.get("name", {})
-        e_number = (names.get("xx") or tag.split(":")[1]).upper()
+        e_number = tag.split(":")[1].upper()  # the "xx" display name is sometimes "E202 - 1K202"
         pretty = re.sub(r"^E\s?\d+\w*\s*[-–]\s*", "", names.get("en", ""))
         db.execute("INSERT INTO additives VALUES (?,?,?,?,?,?,?,?,?,?)", (
             tag, e_number, pretty or e_number, first(rec.get("additives_classes")),

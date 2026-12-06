@@ -46,3 +46,21 @@ def test_the_real_lookup_table_resolves_cosmetic_and_food_names():
         assert found.id == "en:e171"
         assert found.props["efsa_doi_url"].startswith("http")  # every match carries its EFSA opinion
     assert real.match("aspartame").props["adi_mg_per_kg_bw"] == "40"
+
+
+def test_real_table_e_numbers_resolve_even_when_the_taxonomy_name_is_odd():
+    from ingredient_checker.matching import load_matcher
+
+    real = load_matcher()
+    # the taxonomy stores E202's display name as "E202 - 1K202" and E300's as "E300 - 3A300"
+    assert real.match("E202").id == "en:e202"
+    assert real.match("e300").id == "en:e300"
+    assert real.match("potassium sorbate").id == "en:e202"
+
+
+def test_a_name_missing_its_suffix_still_resolves_when_it_is_unambiguous():
+    from ingredient_checker.matching import load_matcher
+
+    real = load_matcher()
+    assert real.match("sunset yellow").id == "en:e110"  # the table says "Sunset yellow FCF"
+    assert real.match("sugar") is None  # a common word must not become an additive

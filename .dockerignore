@@ -1,0 +1,8 @@
+.git
+.cache
+.venv
+__pycache__
+evals
+tests
+notes
+docs

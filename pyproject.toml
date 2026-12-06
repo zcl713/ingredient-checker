@@ -3,7 +3,7 @@ name = "ingredient-checker"
 version = "0.1.0"
 description = "Evidence-based ingredient checker agent"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["openai-agents[litellm]", "fastapi", "uvicorn", "httpx", "pydantic", "google-cloud-aiplatform"]
 
 [dependency-groups]
 dev = ["pytest>=8"]

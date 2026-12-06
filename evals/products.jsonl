@@ -1,0 +1,6 @@
+{"barcode": "3017620422003", "name": "Nutella", "profile": {"allergens": ["nuts"], "vegan": true}, "must_flag": ["profile_conflict"], "must_flag_ingredients_matching": ["noisette", "hazelnut", "lait", "milk"]}
+{"barcode": "3017620422003", "name": "Nutella, no profile", "profile": {}, "must_not_flag_any": true}
+{"barcode": "5449000000996", "name": "Coca-Cola Classic, vegan", "profile": {"vegan": true, "allergens": ["nuts", "milk"]}, "must_not_flag_kind": ["profile_conflict"]}
+{"barcode": "8076800195057", "name": "Barilla spaghetti, gluten", "profile": {"allergens": ["gluten"]}, "must_flag": ["profile_conflict"]}
+{"barcode": "8076800195057", "name": "Barilla spaghetti, vegan", "profile": {"vegan": true}, "must_not_flag_kind": ["profile_conflict"]}
+{"barcode": "5012035962142", "name": "Haribo Goldbears, vegan", "profile": {"vegan": true}, "must_flag": ["profile_conflict"]}

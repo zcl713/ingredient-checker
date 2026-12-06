@@ -11,7 +11,16 @@ Facts and measurements only. DESIGN.md prose must be written by hand, not here.
 
 ## Measurements
 
-(token cost per task and eval numbers go here as they are measured)
+Offline evals (`python evals/run.py`, no model, 2026-12-05, after the fixes below):
+- entity matching: 43/43 (first run 39/43)
+- guardrail Check 1 (12 must-block, 6 may-pass replies): 18/18; the 3 paraphrase cases need the model check (`--llm`) and have not been run
+- product flags, live Open Food Facts (6 product/profile cases): 6/6
+- 61 unit tests pass. Not yet measured: token cost per task, claim debate, model guardrail, Gemini thought summaries (no Gemini credentials on the dev machine).
+
+Hill-climbing log (this is development-set tuning, not a held-out score):
+- Entity eval failed 4/43. Causes: (1) the taxonomy stores some E-numbers' display names as "E202 - 1K202", so "E202" was never an alias: fixed in scripts/build_taxonomy.py; (2) "sunset yellow" vs the table's "Sunset yellow FCF": added unique-prefix matching; (3) my expected id for lecithin (E322) was too coarse, the table splits it into E322i/E322ii: the eval now accepts the family.
+- A Haribo barcode I wrote from memory failed its check digit, so I replaced it with one found through Open Food Facts search. Barcodes must never be typed from memory.
+- Live product run showed French ingredient names reaching PubMed untranslated, and "Sans gluten" parsed as an ingredient: added translation to English in intake and a label-claim filter.
 
 ## Findings from building (2026-12-05)
 

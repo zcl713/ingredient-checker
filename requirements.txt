@@ -1,0 +1,6 @@
+openai-agents[litellm]
+fastapi
+uvicorn
+httpx
+pydantic
+google-cloud-aiplatform
