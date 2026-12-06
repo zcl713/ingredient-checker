@@ -87,7 +87,7 @@ async def chat(req: ChatRequest):
         return asyncio.run(Runner.run(agent, text, session=session, context=state, hooks=hooks)).final_output
 
     def check(reply: str):
-        result = check_reply(reply, state.findings, llm)
+        result = check_reply(reply, state.findings, llm, question=message)
         state.trace.append(f"Guardrail: {'pass' if result.ok else 'blocked, regenerating: ' + result.feedback}")
         return result
 

@@ -100,15 +100,25 @@ def test_other_links_are_left_alone():
     assert canonical_links(text) == text
 
 
-def test_a_bare_yes_or_no_verdict_is_blocked():
+def test_a_factual_yes_or_no_answer_is_not_blocked_by_the_deterministic_check():
     from ingredient_checker.guardrail import check_directives
 
-    for reply in ["The short answer is **no**, unless you have celiac disease.", "No, you can keep eating it.", "**Yes.** Stop eating it.", "Short answer: yes."]:
-        assert not check_directives(reply).ok, reply
-
-
-def test_evidence_statements_that_start_with_no_are_not_blocked():
-    from ingredient_checker.guardrail import check_directives
-
-    for reply in ["No strong evidence found for this ingredient.", "No EU opinion was found; PubMed reviews suggest a modest effect."]:
+    for reply in ["No. Systematic reviews found no consistent harm from seed oils (PMID 12345678, tier 2).",
+                  "Yes, EFSA found a concern for E171 (tier 1).",
+                  "The short answer is no: the meta-analyses did not find a link (PMID 12345678)."]:
         assert check_directives(reply).ok, reply
+
+
+def test_the_judge_sees_the_users_question_so_it_can_tell_facts_from_advice():
+    seen = {}
+
+    class Spy:
+        def structured(self, system, user, schema, effort="low", image=None):
+            seen["system"], seen["user"] = system, user
+            return AdviceVerdict(violates=False, reason="")
+
+    check_reply("No, the reviews found no link.", [], Spy(), question="Do seed oils present any health risks?")
+    assert "Do seed oils present any health risks?" in seen["user"]
+    assert "No, the reviews found no link." in seen["user"]
+    # the prompt must separate a factual yes/no from a yes/no to what the user should do
+    assert "factual" in seen["system"].lower() and "should i" in seen["system"].lower()

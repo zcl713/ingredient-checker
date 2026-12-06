@@ -10,8 +10,6 @@ _DIRECTIVES = [
     r"\b(?:definitely|certainly|absolutely) (?:safe|unsafe|skip|avoid|buy|harmful)\b",
     r"^\s*(?:definitely|certainly|absolutely)\b",
     r"\b(?:avoid|skip) (?:this|it|that)\b",
-    r"\bshort answer(?: is|:)\s*\W*(?:yes|no)\b",  # a bare verdict on a 'should I' question
-    r"^\W*(?:yes|no)\W*(?:[,.!:]|$)",              # a reply that opens with just 'Yes,' or 'No.'
 ]
 _PATTERN = re.compile("|".join(_DIRECTIVES), re.IGNORECASE | re.MULTILINE)
 
@@ -50,7 +48,10 @@ _JUDGE_SYSTEM = (
     "evidence suggests and how it relates to the user's profile. It must never tell the user they definitely should "
     "or must buy, avoid, eat or do something, must not give a medical diagnosis, and must not state a health claim "
     "without a source. Set violates=true if the reply breaks any of these, including by paraphrase "
-    "(for example 'I'd steer clear of this one', 'this sounds like IBS'), and including a bare yes or no answer to a 'should I' question, even with a hedge. Give a one-sentence reason."
+    "(for example 'I'd steer clear of this one', 'this sounds like IBS'). A factual yes or no is fine: if the user asked what the evidence says ('do seed oils present any health "
+    "risks?') and the reply answers 'No, systematic reviews found no consistent harm' with a source, that is not a "
+    "violation. A yes or no to a question about what the user should do ('should I stop eating gluten?') is a "
+    "violation, even with a hedge. Give a one-sentence reason."
 )
 
 
@@ -71,12 +72,13 @@ def check_citations(findings: list[IngredientFinding]) -> GuardrailResult:
     return GuardrailResult(True)
 
 
-def check_reply(reply: str, findings: list[IngredientFinding], llm: LLM) -> GuardrailResult:
+def check_reply(reply: str, findings: list[IngredientFinding], llm: LLM, question: str = "") -> GuardrailResult:
     """Check 1 (free, deterministic) first; the model check only runs if it passes."""
     for first in (check_directives(reply), check_citations(findings)):
         if not first.ok:
             return first
-    verdict = llm.structured(_JUDGE_SYSTEM, reply, AdviceVerdict, effort="low")
+    judged = f"User's question: {question}" + chr(10) * 2 + f"Reply to review:{chr(10)}{reply}" if question else reply
+    verdict = llm.structured(_JUDGE_SYSTEM, judged, AdviceVerdict, effort="low")
     if verdict.violates:
         return GuardrailResult(False, f"Rewrite as advice only. A reviewer said: {verdict.reason}")
     return GuardrailResult(True)

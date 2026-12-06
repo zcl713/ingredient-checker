@@ -35,3 +35,15 @@ def test_the_judge_fails_closed_when_a_debater_returns_no_reasoning():
     assert not result.reasoning_inspected
     assert result.verdict.conclusion == "insufficient"
     assert "reasoning" in result.verdict.cherry_picking.lower()
+
+
+def test_the_result_serialises_for_the_agent_tool():
+    import json
+
+    from ingredient_checker.debate import debate_payload
+
+    result = run_debate("Are seed oils bad?", Reviews(), FakeLLM())
+    payload = json.loads(json.dumps(debate_payload(result)))  # must survive JSON
+    assert payload["claim"] == "Are seed oils bad?"
+    assert payload["verdict"]["conclusion"] == "mixed" and payload["judge_read_the_reasoning"] is True
+    assert payload["for"]["citations"][0] == {"pmid": "111", "title": "Review A", "url": "https://pubmed.ncbi.nlm.nih.gov/111/"}

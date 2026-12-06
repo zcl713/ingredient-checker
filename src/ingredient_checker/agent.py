@@ -10,7 +10,7 @@ from agents import Agent, ModelSettings, RunContextWrapper, RunHooks, function_t
 from agents.extensions.models.litellm_model import LitellmModel
 
 from ingredient_checker.allergens import EU_ALLERGENS
-from ingredient_checker.debate import DebateResult, run_debate
+from ingredient_checker.debate import DebateResult, debate_payload, run_debate
 from ingredient_checker.evidence import find_evidence
 from ingredient_checker.intake import NeedsChoice
 from ingredient_checker.llm import RATE_LIMIT_RETRIES, LOCATION, MODEL
@@ -100,12 +100,7 @@ def check_claim(ctx: RunContextWrapper[State], claim: str) -> str:
     result = run_debate(claim, state.deps.reviews, state.deps.llm, _eu_context(claim, state))
     state.debate = result
     state.trace.append(f"Judge: {result.verdict.conclusion}; reasoning inspected: {result.reasoning_inspected}")
-    pm = lambda pmids: [{"pmid": p, "title": result.papers.get(p, ""), "url": f"https://pubmed.ncbi.nlm.nih.gov/{p}/"} for p in pmids]
-    out = {"claim": claim, "evidence_tier_of_all_reviews": 2,
-           "for": {"argument": result.for_case.argument, "citations": pm(result.for_case.pmids)},
-           "against": {"argument": result.against_case.argument, "citations": pm(result.against_case.pmids)},
-           "verdict": asdict(result.verdict), "judge_read_the_reasoning": result.reasoning_inspected}
-    state.memo[key] = json.dumps(out)
+    state.memo[key] = json.dumps(debate_payload(result))
     return state.memo[key]
 
 

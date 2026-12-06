@@ -44,6 +44,16 @@ class DebateResult:
     papers: dict[str, str] = field(default_factory=dict)  # pmid -> title, for display
 
 
+def debate_payload(result: "DebateResult") -> dict:
+    """The debate as plain JSON-able data for the agent tool."""
+    def cites(pmids):
+        return [{"pmid": p, "title": result.papers.get(p, ""), "url": f"https://pubmed.ncbi.nlm.nih.gov/{p}/"} for p in pmids]
+    return {"claim": result.claim, "evidence_tier_of_all_reviews": 2,
+            "for": {"argument": result.for_case.argument, "citations": cites(result.for_case.pmids)},
+            "against": {"argument": result.against_case.argument, "citations": cites(result.against_case.pmids)},
+            "verdict": result.verdict.model_dump(), "judge_read_the_reasoning": result.reasoning_inspected}
+
+
 def _build_case(side: str, claim: str, reviews: ReviewSource, llm: LLM) -> tuple[Case, list[Paper]]:
     queries = llm.structured(_QUERY_SYSTEM.format(side=side), claim, Queries, effort="low").queries[:2]
     papers: dict[str, Paper] = {}
