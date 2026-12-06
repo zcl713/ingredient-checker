@@ -55,8 +55,14 @@ def load_matcher(db_path: Path = DEFAULT_DB) -> Matcher:
     db = sqlite3.connect(db_path)
     db.row_factory = sqlite3.Row
     records = {}
+    uses = {r["e_number"]: dict(r) for r in db.execute("SELECT * FROM eu_additive_uses")}
     for row in db.execute("SELECT * FROM additives"):
-        records[row["id"]] = {"id": row["id"], "names": [row["name"]], "props": dict(row)}
+        props = dict(row)
+        use = uses.get(row["e_number"])
+        props.update(eu_listed=use is not None, eu_categories=use["food_categories"] if use else 0,
+                     eu_max_levels=use["with_max_level"] if use else 0, eu_quantum_satis=use["quantum_satis"] if use else 0,
+                     eu_fip_url=use["fip_url"] if use else None)
+        records[row["id"]] = {"id": row["id"], "names": [row["name"]], "props": props}
     for alias, additive_id in db.execute("SELECT alias, additive_id FROM aliases"):
         records[additive_id]["names"].append(alias)
     db.close()

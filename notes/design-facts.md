@@ -30,3 +30,10 @@ Hill-climbing log (this is development-set tuning, not a held-out score):
 - A first Europe PMC title search for "titanium dioxide" returned a feed-additive opinion; matching on the E-number in the title fixed it.
 - Bug caught by live testing: a regex written with an unescaped \b became a backspace character and silently matched nothing. Every failure path returned "no opinion found", so it looked like a data problem.
 - litellm 1.112 has a native DLL that Windows Application Control blocks on this machine; litellm 1.69.3 imports fine and works with openai-agents 0.26.2.
+
+## EU data platform (found 2026-12-06)
+
+- api.datalake.sante.service.ec.europa.eu needs no key and no sign-up. My first claim that a subscription key was required came from a subagent report I had not tested, and was wrong.
+- Pulled into data/ingredients.sqlite: Union list of food additives (15,768 rows, 36 MB download, aggregated to 325 additive codes), 1,022 authorised health claims, the 14 allergens.
+- Absence from the Union list does NOT mean banned. E250 is filed as "E 249 - 250", E320 as "E 310 - 320", and 532 of the 764 Open Food Facts additives are sub-forms or not E-numbers the EU file names. Code ranges are expanded; only E171 (Reg. (EU) 2022/63) is hard-coded as banned.
+- The first dashboard links I read were mislabelled because the portal page text lagged behind navigation: always wait for the page before reading it.

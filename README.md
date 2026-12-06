@@ -49,6 +49,10 @@ Every reply passes the advice-only guardrail first. The Trace panel shows how ma
 | Context trimming | `sources.py` (`trim_opinion` cuts a 1 MB EFSA opinion to about 2,000 tokens) |
 | Offline eval suite | `evals/run.py` and `evals/*.jsonl` |
 
+## Data sources
+
+All public, none needs a key except an optional PubMed one: Open Food Facts (products, additive taxonomy), the EU data platform (Union list of food additives, register of authorised health claims, the 14 allergens), Europe PMC (EFSA opinion full text), and PubMed (systematic reviews and meta-analyses). `python scripts/build_taxonomy.py` rebuilds `data/ingredients.sqlite` from them; `python scripts/check_sources.py` checks they are reachable.
+
 ## Design records
 
 `GLOSSARY.md` defines the domain terms. `docs/adr/` records the architecture decisions. `notes/design-facts.md` logs measurements and what went wrong while building.

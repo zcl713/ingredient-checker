@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from ingredient_checker.agent import RecordRun, State, build_agent
 from ingredient_checker.guardrail import check_reply, run_guarded
+from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.intake import NeedsChoice
 from ingredient_checker.llm import GeminiLLM
 from ingredient_checker.matching import load_matcher
@@ -24,7 +25,7 @@ STATIC = Path(__file__).parent / "static"
 
 llm = GeminiLLM()
 deps = Deps(off=OpenFoodFacts(), opinions=EuropePMC(), reviews=PubMed(api_key=os.environ.get("NCBI_API_KEY")),
-            matcher=load_matcher(), llm=llm)
+            matcher=load_matcher(), llm=llm, claims=HealthClaims.load())
 agent = build_agent()
 sessions: dict[str, SQLiteSession] = {}  # conversation history only; the Profile lives in the browser
 

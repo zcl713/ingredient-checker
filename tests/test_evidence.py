@@ -91,3 +91,18 @@ def test_nothing_found_says_so_plainly():
     out = find_evidence(IngredientFinding("obscure thing"), None, Opinions(), Reviews([]), FakeLLM())
     assert out.tier is None and out.flags == []
     assert "no strong evidence" in out.summary.lower()
+
+
+def test_what_the_eu_tables_already_said_survives_the_evidence_step():
+    listed = IngredientFinding("aspartame", summary="On the EU Union list of authorised additives.", tier=1, sources=["https://fip/aspartame"])
+    out = find_evidence(listed, None, Opinions(), Reviews([]), FakeLLM())
+    assert "Union list" in out.summary and "no strong evidence" in out.summary.lower()
+    assert out.tier == 1 and out.sources == ["https://fip/aspartame"]
+
+
+def test_an_opinion_adds_to_the_listing_instead_of_replacing_it():
+    finding, ingredient = e171()
+    finding.summary = "On the EU Union list."
+    reading = OpinionReading(stance="no_concern", quote="could not be ruled out", summary="EFSA saw no concern.")
+    out = find_evidence(finding, ingredient, Opinions(Opinion(DOI, "t", OPINION_TEXT)), NoReviews(), FakeLLM(reading))
+    assert out.summary == "On the EU Union list. EFSA saw no concern."

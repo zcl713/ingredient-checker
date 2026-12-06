@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from ingredient_checker.alternatives import Alternative, suggest
 from ingredient_checker.analysis import flag_ingredients
 from ingredient_checker.evidence import OpinionSource, ReviewSource, find_evidence
+from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.intake import NeedsChoice, OpenFoodFactsLike, resolve
 from ingredient_checker.llm import LLM, Swaps
 from ingredient_checker.matching import Matcher
@@ -22,6 +23,7 @@ class Deps:
     reviews: ReviewSource
     matcher: Matcher
     llm: LLM
+    claims: HealthClaims | None = None
 
 
 @dataclass
@@ -43,7 +45,7 @@ def check_product(text: str | None, profile: Profile, deps: Deps, *, image: byte
     if isinstance(ilist, NeedsChoice):
         return ilist
     trace(f"Intake: {ilist.source} -> {len(ilist.label_names)} ingredients")
-    findings = flag_ingredients(ilist, profile, deps.matcher)
+    findings = flag_ingredients(ilist, profile, deps.matcher, deps.claims)
 
     # Additives (which have an EFSA opinion pointer) first, then everything else, capped.
     order = sorted((f for f in findings if _worth_researching(f)), key=lambda f: f.ingredient_id is None)
@@ -65,7 +67,7 @@ def check_product(text: str | None, profile: Profile, deps: Deps, *, image: byte
         result.swaps = recipe_swaps(findings, profile, deps)
     elif ilist.category_tags:
         code = next((w for w in ilist.source.split() if w.isdigit() and len(w) >= 8), None)
-        result.alternatives = suggest(ilist, profile, deps.off, deps.matcher, exclude_code=code)
+        result.alternatives = suggest(ilist, profile, deps.off, deps.matcher, exclude_code=code, claims=deps.claims)
         trace(f"Alternatives: {len(result.alternatives)} from category {ilist.category_tags[-1]}")
     return result
 

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from ingredient_checker.analysis import flag_ingredients
+from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.intake import _from_product
 from ingredient_checker.matching import Matcher
 from ingredient_checker.models import Candidate, Flag, IngredientList, Profile
@@ -25,7 +26,7 @@ class Alternative:
 
 
 def suggest(original: IngredientList, profile: Profile, off: CategorySource, matcher: Matcher,
-            n: int = 3, exclude_code: str | None = None) -> list[Alternative]:
+            n: int = 3, exclude_code: str | None = None, claims: HealthClaims | None = None) -> list[Alternative]:
     candidates, info = [], {}
     for tag in reversed(original.category_tags[-3:]):  # most specific category first
         for product in off.category(tag, 20):
@@ -35,7 +36,7 @@ def suggest(original: IngredientList, profile: Profile, off: CategorySource, mat
             ilist = _from_product(product, "candidate")
             if not ilist.label_names:
                 continue
-            flags = tuple(f for fd in flag_ingredients(ilist, profile, matcher) for f in fd.flags)
+            flags = tuple(f for fd in flag_ingredients(ilist, profile, matcher, claims) for f in fd.flags)
             candidates.append(Candidate(product["product_name"], flags, code))
             info[code] = len(ilist.label_names)
         if len(candidates) >= 8:

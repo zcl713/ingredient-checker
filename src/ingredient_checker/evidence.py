@@ -48,6 +48,10 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().casefold()
 
 
+def _join(*parts: str) -> str:
+    return " ".join(p for p in parts if p)
+
+
 def _from_opinion(finding: IngredientFinding, ingredient: Ingredient, opinions: OpinionSource, llm: LLM) -> IngredientFinding | None:
     doi = ingredient.props.get("efsa_doi_url")
     opinion = opinions.get(doi, ingredient.name, ingredient.props.get("e_number")) if doi else None
@@ -61,26 +65,26 @@ def _from_opinion(finding: IngredientFinding, ingredient: Ingredient, opinions: 
     kind = _STANCE_FLAG.get(reading.stance)
     if kind and not any(f.kind == kind for f in flags):
         flags.append(Flag(kind, 1, opinion.doi_url, reading.quote))
-    return replace(finding, flags=flags, summary=reading.summary, tier=1, sources=finding.sources + [opinion.doi_url])
+    return replace(finding, flags=flags, summary=_join(finding.summary, reading.summary), tier=1, sources=finding.sources + [opinion.doi_url])
 
 
 def _from_literature(finding: IngredientFinding, term: str, reviews: ReviewSource, llm: LLM) -> IngredientFinding:
     papers = reviews.search(f"{term} AND (systematic[sb] OR meta-analysis[pt])", 5)
     if not papers:
-        return replace(finding, summary="No strong evidence found: no EU opinion and no systematic review or meta-analysis turned up.", tier=None)
+        return replace(finding, summary=_join(finding.summary, "No strong evidence found: no EU opinion and no systematic review or meta-analysis turned up."))
     listing = "\n\n".join(f"PMID {p.pmid}: {p.title}\n{p.abstract}" for p in papers)
     reading = llm.structured(_LIT_SYSTEM, f"Ingredient: {term}\n\n{listing}", LiteratureReading)
     known = {p.pmid for p in papers}
     items = [i for i in reading.items if i.pmid in known and i.direction in ("concern", "benefit")]
     if not items:
-        return replace(finding, summary="No strong evidence found: the reviews retrieved did not bear on health effects.", tier=None)
+        return replace(finding, summary=_join(finding.summary, "No strong evidence found: the reviews retrieved did not bear on health effects."))
     flags = list(finding.flags)
     sources = list(finding.sources)
     for item in items:
         url = f"https://pubmed.ncbi.nlm.nih.gov/{item.pmid}/"
         flags.append(Flag("literature_concern" if item.direction == "concern" else "benefit", 2, url, item.summary))
         sources.append(url)
-    return replace(finding, flags=flags, sources=sources, tier=2, summary=" ".join(i.summary for i in items))
+    return replace(finding, flags=flags, sources=sources, tier=finding.tier or 2, summary=_join(finding.summary, " ".join(i.summary for i in items)))
 
 
 def find_evidence(finding: IngredientFinding, ingredient: Ingredient | None, opinions: OpinionSource, reviews: ReviewSource, llm: LLM) -> IngredientFinding:

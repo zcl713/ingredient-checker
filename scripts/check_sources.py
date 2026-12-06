@@ -93,17 +93,16 @@ def europepmc_fulltext():
     return f"{len(body) // 1024} KB of JATS XML (EFSA E171 opinion)"
 
 
-def eu_datalake_portal():
-    status, _ = get("https://developer.datalake.sante.service.ec.europa.eu/")
+def eu_food_allergens():
+    # The EU data platform needs no key or sign-up.
+    d = get_json("https://api.datalake.sante.service.ec.europa.eu/food-allergens/details?format=json&api-version=v1.0")
+    return f"{len(d['value'])} rows (Annex II of Reg. 1169/2011)"
+
+
+def eu_health_claims():
+    status, body = get("https://api.datalake.sante.service.ec.europa.eu/health-claims/download-eu-register?format=json&api-version=v2.0")
     assert status == 200, f"HTTP {status}"
-    return "portal reachable (subscription key still needed for the APIs)"
-
-
-def eu_datalake_api_key():
-    key = os.environ.get("EU_DATALAKE_KEY")
-    if not key:
-        raise RuntimeError("EU_DATALAKE_KEY not set (optional; see the setup steps)")
-    return "key present (endpoint not yet tested)"
+    return f"{len(body) // 1024} KB, {body.count(b'Authorised')} 'Authorised' mentions"
 
 
 def zenodo_openfoodtox():
@@ -129,8 +128,8 @@ CHECKS = [
     ("Europe PMC: EFSA opinion full text", europepmc_fulltext, True),
     ("Zenodo: OpenFoodTox record", zenodo_openfoodtox, False),
     ("Wikidata: entity search", wikidata, False),
-    ("EU DG SANTE data portal", eu_datalake_portal, False),
-    ("EU DG SANTE API key", eu_datalake_api_key, False),
+    ("EU data platform: food allergens", eu_food_allergens, True),
+    ("EU data platform: health claims register", eu_health_claims, True),
 ]
 
 
