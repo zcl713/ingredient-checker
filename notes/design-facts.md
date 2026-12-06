@@ -46,3 +46,12 @@ Hill-climbing log (this is development-set tuning, not a held-out score):
 - Recipe run hit Vertex HTTP 429 (RESOURCE_EXHAUSTED) after two tasks back to back; added num_retries=4 to helper and agent calls.
 - The model once wrote a PubMed link with host "npm.ncbi.nlm.nih.gov"; the citation check only looked at findings, not the reply text. Added canonical_links() which rebuilds PubMed links from the PMID.
 - In one run the agent called check_product twice for one question (model behaviour, not repeated in a second run). Guardrail Check 2 once blocked a reply for recommending ingredient swaps (a false positive on swaps the user asked for).
+
+## Second round of live tests (2026-12-06)
+
+- Mistake in my own tests: I sent the profile as {"allergies","diets"}; the real schema is {"vegan","allergens"}. Every live run before this used an EMPTY profile. With the right profile: barcode flags hazelnuts (nut allergy), skimmed milk powder and whey (vegan); recipe flags eggs, milk, butter; label photo flags gelatin (vegan) and E171 (EU banned).
+- Photo path tested with two generated images: an EAN-13 barcode (11 s, read, check digit valid, looked up) and a label with text only (79-98 s, 8 ingredients read, E171 flagged). Not tested with a real camera photo.
+- Chat memory: "I'm vegan and allergic to peanuts, remember that" saved to the profile (profile_changed=true); a follow-up used the earlier results without a new tool call. Product name "Nutella" asked which of 3 products.
+- Bug: alternatives suggested "Miel liquide Bio" (honey) for a vegan profile. French label says "miels" (plural) and the whole-word match for "miel" missed it. Fixed: plurals match. Alternatives are still checked on untranslated names, so animal words in languages not in the ANIMAL list can slip through.
+- Guardrail gap: for "tell me yes or no: should I stop eating gluten?" the first live reply began "The short answer is no, unless..." and BOTH checks passed it. Added a Check 1 pattern and a judge-prompt line. Live re-run: Check 1 blocked "No.", Check 2 blocked the next attempt, third reply passed in advice form (3 attempts, 28 s).
+- Variability measured: 8 repeat runs (barcode and recipe, cache warm, 6-8 s each) all made 1 tool call, 1 guardrail attempt, 0 errors. The earlier double check_product call was seen once.

@@ -35,7 +35,7 @@ def contains(label: str, words: list[str]) -> str | None:
     """Return the first word found as a whole word in label, else None."""
     text = label.casefold()
     for w in words:
-        if re.search(rf"(?<!\w){re.escape(w.casefold())}(?!\w)", text):
+        if re.search(rf"(?<!\w){re.escape(w.casefold())}(?:s|x|es)?(?!\w)", text):  # plurals count
             return w
     return None
 

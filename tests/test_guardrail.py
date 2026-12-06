@@ -98,3 +98,17 @@ def test_other_links_are_left_alone():
 
     text = "[EFSA](https://doi.org/10.2903/j.efsa.2021.6585) and https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8101360/"
     assert canonical_links(text) == text
+
+
+def test_a_bare_yes_or_no_verdict_is_blocked():
+    from ingredient_checker.guardrail import check_directives
+
+    for reply in ["The short answer is **no**, unless you have celiac disease.", "No, you can keep eating it.", "**Yes.** Stop eating it.", "Short answer: yes."]:
+        assert not check_directives(reply).ok, reply
+
+
+def test_evidence_statements_that_start_with_no_are_not_blocked():
+    from ingredient_checker.guardrail import check_directives
+
+    for reply in ["No strong evidence found for this ingredient.", "No EU opinion was found; PubMed reviews suggest a modest effect."]:
+        assert check_directives(reply).ok, reply

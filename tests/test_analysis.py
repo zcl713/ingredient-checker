@@ -56,3 +56,11 @@ def test_a_banned_additive_is_flagged_with_its_regulation(matcher):
 def test_an_unproblematic_additive_gets_no_local_flags(matcher):
     out = flag_ingredients(IngredientList("test", ["aspartame"]), Profile(), matcher)
     assert out[0].flags == [] and out[0].name == "Aspartame"
+
+
+def test_plural_animal_ingredients_are_caught():
+    from ingredient_checker.allergens import ANIMAL, contains
+
+    assert contains("Mélange de miels biologiques", ANIMAL) == "miel"
+    assert contains("free-range eggs", ANIMAL) == "egg"
+    assert contains("milkshake", ANIMAL) is None  # still whole words only
