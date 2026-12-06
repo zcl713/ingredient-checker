@@ -1,0 +1,37 @@
+"""Seam: debate. A Claim in, both cases and a judged Verdict out. Debaters never cite what they did not retrieve."""
+from ingredient_checker.debate import run_debate
+from ingredient_checker.evidence import Paper
+from ingredient_checker.llm import Queries, Verdict
+
+
+class Reviews:
+    def search(self, term, n=5):
+        return [Paper("111", "Review A", "abstract a"), Paper("222", "Review B", "abstract b")]
+
+
+class FakeLLM:
+    def __init__(self, reasoning="step by step thoughts"):
+        self.reasoning = reasoning
+
+    def structured(self, system, user, schema, effort="low", image=None):
+        if schema is Queries:
+            return Queries(queries=["seed oils inflammation"])
+        return Verdict(summary="Mixed.", for_strength=2, against_strength=2, cherry_picking="none found", conclusion="mixed")
+
+    def reasoned(self, system, user, effort="high"):
+        return "A review (PMID 111) supports this; PMID 999 also does.", self.reasoning
+
+
+def test_both_sides_are_argued_and_judged_with_only_retrieved_citations():
+    result = run_debate("Are seed oils bad?", Reviews(), FakeLLM())
+    assert result.verdict.conclusion == "mixed" and result.reasoning_inspected
+    for case in (result.for_case, result.against_case):
+        assert case.pmids == ["111"]  # PMID 999 was never retrieved, so it is dropped
+        assert case.reasoning
+
+
+def test_the_judge_fails_closed_when_a_debater_returns_no_reasoning():
+    result = run_debate("Are seed oils bad?", Reviews(), FakeLLM(reasoning=""))
+    assert not result.reasoning_inspected
+    assert result.verdict.conclusion == "insufficient"
+    assert "reasoning" in result.verdict.cherry_picking.lower()

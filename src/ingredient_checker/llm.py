@@ -44,6 +44,10 @@ class LiteratureReading(BaseModel):
     items: list[LiteratureItem]
 
 
+class Queries(BaseModel):
+    queries: list[str]
+
+
 class AdviceVerdict(BaseModel):
     violates: bool
     reason: str

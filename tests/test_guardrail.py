@@ -34,3 +34,50 @@ def test_directive_advice_is_blocked_with_feedback(reply):
 )
 def test_advice_only_language_passes(reply):
     assert check_directives(reply).ok
+
+
+# --- the rest of the guardrail: citation rule, model check, and the regenerate loop ---
+from ingredient_checker.guardrail import CANNED_REPLY, check_citations, check_reply, run_guarded
+from ingredient_checker.llm import AdviceVerdict
+from ingredient_checker.models import Flag, IngredientFinding
+
+
+def test_every_evidence_flag_needs_a_source():
+    uncited = IngredientFinding("x", flags=[Flag("literature_concern", 2, "")])
+    cited = IngredientFinding("y", flags=[Flag("literature_concern", 2, "https://pubmed.ncbi.nlm.nih.gov/1/")])
+    assert not check_citations([uncited]).ok
+    assert check_citations([cited]).ok
+    # profile facts are not health claims, so they need no citation
+    assert check_citations([IngredientFinding("z", flags=[Flag("profile_conflict", 0, "")])]).ok
+
+
+class FakeJudge:
+    def __init__(self, violates):
+        self.violates = violates
+
+    def structured(self, system, user, schema, effort="low", image=None):
+        return AdviceVerdict(violates=self.violates, reason="tells the user what to do")
+
+
+def test_model_check_runs_only_when_check_1_passes():
+    class Boom:
+        def structured(self, *a, **k):
+            raise AssertionError("check 2 must not run when check 1 already failed")
+
+    assert not check_reply("You must avoid this.", [], Boom()).ok
+    assert not check_reply("I'd steer clear of this one.", [], FakeJudge(True)).ok
+    assert check_reply("The evidence suggests limiting this.", [], FakeJudge(False)).ok
+
+
+def test_a_failing_reply_is_regenerated_with_feedback_then_replaced_by_a_safe_reply():
+    seen = []
+
+    def generate(feedback):
+        seen.append(feedback)
+        return "You must avoid this." if len(seen) < 3 else "The evidence suggests limiting this."
+
+    reply, attempts, passed = run_guarded(generate, lambda r: check_reply(r, [], FakeJudge(False)), max_regens=2)
+    assert passed and attempts == 3 and seen[0] is None and seen[1]  # the retry carried feedback
+
+    reply, attempts, passed = run_guarded(lambda fb: "You must avoid this.", lambda r: check_reply(r, [], FakeJudge(False)), max_regens=2)
+    assert (reply, passed) == (CANNED_REPLY, False) and attempts == 3

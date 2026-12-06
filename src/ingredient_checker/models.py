@@ -22,6 +22,7 @@ class Candidate:
     """A Product considered as a healthier option, with the Flags of all its Ingredients."""
     name: str
     flags: tuple[Flag, ...] = field(default_factory=tuple)
+    code: str = ""  # barcode, when the candidate is a real Product
 
 
 @dataclass

@@ -30,3 +30,55 @@ def check_directives(reply: str) -> GuardrailResult:
     if match:
         return GuardrailResult(ok=False, feedback=_FEEDBACK.format(match=match.group(0)))
     return GuardrailResult(ok=True)
+
+
+# --- Check 2, the citation rule, and the regenerate loop ----------------------------------
+from collections.abc import Callable  # noqa: E402
+
+from ingredient_checker.llm import LLM, AdviceVerdict  # noqa: E402
+from ingredient_checker.models import IngredientFinding  # noqa: E402
+
+CANNED_REPLY = (
+    "I can only share what the evidence says and how it relates to your profile, not tell you what to do. "
+    "Please see the breakdown and findings below, and ask a health professional about personal decisions."
+)
+
+_JUDGE_SYSTEM = (
+    "You review a reply from a food and cosmetics ingredient advisor. The advisor may only give advice: what the "
+    "evidence suggests and how it relates to the user's profile. It must never tell the user they definitely should "
+    "or must buy, avoid, eat or do something, must not give a medical diagnosis, and must not state a health claim "
+    "without a source. Set violates=true if the reply breaks any of these, including by paraphrase "
+    "(for example 'I'd steer clear of this one', 'this sounds like IBS'). Give a one-sentence reason."
+)
+
+
+def check_citations(findings: list[IngredientFinding]) -> GuardrailResult:
+    """Deterministic: every evidence-based flag must carry a source. Profile facts need none."""
+    for finding in findings:
+        for flag in finding.flags:
+            if flag.kind != "profile_conflict" and not flag.source:
+                return GuardrailResult(False, f"'{finding.label_name}' has a {flag.kind} flag without a source. Remove the claim or cite it.")
+    return GuardrailResult(True)
+
+
+def check_reply(reply: str, findings: list[IngredientFinding], llm: LLM) -> GuardrailResult:
+    """Check 1 (free, deterministic) first; the model check only runs if it passes."""
+    for first in (check_directives(reply), check_citations(findings)):
+        if not first.ok:
+            return first
+    verdict = llm.structured(_JUDGE_SYSTEM, reply, AdviceVerdict, effort="low")
+    if verdict.violates:
+        return GuardrailResult(False, f"Rewrite as advice only. A reviewer said: {verdict.reason}")
+    return GuardrailResult(True)
+
+
+def run_guarded(generate: Callable[[str | None], str], check: Callable[[str], GuardrailResult], max_regens: int = 2) -> tuple[str, int, bool]:
+    """Generate, check, and on failure regenerate with the feedback. Returns (reply, attempts, passed)."""
+    feedback = None
+    for attempt in range(1, max_regens + 2):
+        reply = generate(feedback)
+        result = check(reply)
+        if result.ok:
+            return reply, attempt, True
+        feedback = result.feedback
+    return CANNED_REPLY, max_regens + 1, False
