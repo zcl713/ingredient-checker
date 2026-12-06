@@ -1,0 +1,53 @@
+"""Seam: what the agent's tools hand back to the model. The model can only cite what is attached to each claim,
+so every evidence statement carries its own citation, and gaps are listed explicitly."""
+import json
+
+from ingredient_checker.agent import debate_eu_position, product_payload
+from ingredient_checker.alternatives import Alternative
+from ingredient_checker.models import Flag, IngredientFinding, IngredientList
+from ingredient_checker.pipeline import ProductResult
+
+URL = "https://pubmed.ncbi.nlm.nih.gov/35943419/"
+URL2 = "https://pubmed.ncbi.nlm.nih.gov/31486352/"
+
+
+def result():
+    flour = IngredientFinding("flour", flags=[Flag("benefit", 2, URL, "Sourdough may lower postprandial glucose."),
+                                              Flag("benefit", 2, URL2, "Iron-fortified flour may improve iron status.")],
+                              summary="Sourdough may lower postprandial glucose. Iron-fortified flour may improve iron status.", tier=2, sources=[URL, URL2])
+    salt = IngredientFinding("salt", summary="No strong evidence found: no EU opinion and no systematic review or meta-analysis turned up.")
+    eggs = IngredientFinding("eggs", flags=[Flag("profile_conflict", 0, "Open Food Facts taxonomy", "not vegan")], tier=None)
+    return ProductResult(IngredientList("recipe, split by the model", ["flour", "salt", "eggs"], notes=["a note"]), [flour, salt, eggs],
+                         alternatives=[Alternative("Spread", "123", [], 9)], swaps=[{"original": "eggs", "replacement": "applesauce", "why": "binder"}],
+                         unresearched=["soy"])
+
+
+def test_every_evidence_flag_carries_its_own_citation_next_to_its_statement():
+    payload = product_payload(result())
+    flour = next(i for i in payload["ingredients"] if i["ingredient"] == "flour")
+    assert [(f["statement"], f["citation"]) for f in flour["evidence"]] == [
+        ("Sourdough may lower postprandial glucose.", "PMID 35943419"), ("Iron-fortified flour may improve iron status.", "PMID 31486352")]
+    assert "summary" not in flour  # a summary without citations is what let the model pair a claim with the wrong PMID
+
+
+def test_profile_conflicts_are_listed_apart_from_evidence():
+    eggs = next(i for i in product_payload(result())["ingredients"] if i["ingredient"] == "eggs")
+    assert eggs["profile_conflicts"] == ["not vegan"] and eggs["evidence"] == []
+
+
+def test_ingredients_with_nothing_found_are_listed_explicitly():
+    payload = product_payload(result())
+    assert "salt" in payload["no_strong_evidence_found_for"]
+    assert "flour" not in payload["no_strong_evidence_found_for"]
+    assert payload["not_researched"] == ["soy"]
+
+
+def test_the_payload_survives_json_and_keeps_options_and_swaps():
+    payload = json.loads(json.dumps(product_payload(result())))
+    assert payload["source_used"] == "recipe, split by the model" and payload["data_quality_notes"] == ["a note"]
+    assert payload["healthier_options"][0]["name"] == "Spread" and payload["recipe_swaps"][0]["replacement"] == "applesauce"
+
+
+def test_a_claim_without_an_eu_opinion_says_so_explicitly():
+    assert debate_eu_position("") == "No EU opinion or regulation was found for this subject."
+    assert debate_eu_position("Titanium dioxide: banned (https://x)") == "Titanium dioxide: banned (https://x)"

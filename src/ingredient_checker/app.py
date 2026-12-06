@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from ingredient_checker.agent import RecordRun, State, build_agent
+from ingredient_checker.agent import RecordRun, State, build_agent, debate_eu_position
 from ingredient_checker.guardrail import canonical_links, check_reply, run_guarded
 from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.intake import NeedsChoice
@@ -64,7 +64,8 @@ def _serialize(state: State) -> dict:
     d = state.debate
     if d:
         cases = {k: {"argument": c.argument, "pmids": c.pmids} for k, c in (("for", d.for_case), ("against", d.against_case))}
-        out["debate"] = {"claim": d.claim, **cases, "papers": d.papers, "verdict": d.verdict.model_dump(), "reasoning_inspected": d.reasoning_inspected}
+        out["debate"] = {"claim": d.claim, **cases, "papers": d.papers, "verdict": d.verdict.model_dump(), "reasoning_inspected": d.reasoning_inspected,
+                         "eu_position": debate_eu_position(d.eu_position)}
     return out
 
 

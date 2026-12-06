@@ -47,3 +47,16 @@ def test_the_result_serialises_for_the_agent_tool():
     assert payload["claim"] == "Are seed oils bad?"
     assert payload["verdict"]["conclusion"] == "mixed" and payload["judge_read_the_reasoning"] is True
     assert payload["for"]["citations"][0] == {"pmid": "111", "title": "Review A", "url": "https://pubmed.ncbi.nlm.nih.gov/111/"}
+
+
+def test_the_claim_payload_carries_the_eu_position():
+    from ingredient_checker.debate import debate_payload
+
+    result = run_debate("Are seed oils bad?", Reviews(), FakeLLM())
+    assert debate_payload(result, "No EU opinion or regulation was found for this subject.")["eu_position"].startswith("No EU opinion")
+
+
+def test_the_result_remembers_the_eu_position_it_was_judged_with():
+    result = run_debate("Is E171 bad?", Reviews(), FakeLLM(), context="Titanium dioxide: banned (Reg. 2022/63)")
+    assert result.eu_position == "Titanium dioxide: banned (Reg. 2022/63)"
+    assert run_debate("Are seed oils bad?", Reviews(), FakeLLM()).eu_position == ""

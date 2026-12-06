@@ -4,6 +4,7 @@ The agent only decides which tool to call and writes the plain-words reply. Ever
 must be right (matching, flags, citations, ranking) happens in the tools' code, not in the model.
 """
 import json
+import re
 from dataclasses import asdict, dataclass, field
 
 from agents import Agent, ModelSettings, RunContextWrapper, RunHooks, function_tool, set_tracing_disabled
@@ -38,9 +39,48 @@ def _flag_dict(f):
     return {"kind": f.kind, "tier": f.tier, "source": f.source, "note": f.note}
 
 
+_EU_KINDS = ("eu_banned", "eu_restricted", "eu_concern")
+
+
+def _citation(source: str) -> str:
+    """'PMID 123' for a PubMed link, otherwise the source as it is (an EU regulation, an EU page)."""
+    m = re.search(r"pubmed\.ncbi\.nlm\.nih\.gov/(\d+)", source)
+    return f"PMID {m.group(1)}" if m else source
+
+
+def _eu_listing(summary: str) -> str:
+    first = summary.split(". ")[0]
+    return first.rstrip(".") + "." if first.startswith("On the EU Union list") else ""
+
+
 def _finding_dict(f: IngredientFinding) -> dict:
-    return {"ingredient": f.label_name, "matched_as": f.name, "flags": [_flag_dict(x) for x in f.flags],
-            "summary": f.summary, "evidence_tier": f.tier, "sources": f.sources}
+    """One ingredient. Each evidence statement carries its own citation, so the reply cannot pair a claim with another paper's PMID."""
+    item = {"ingredient": f.label_name, "matched_as": f.name, "evidence_tier": f.tier,
+            "profile_conflicts": [x.note for x in f.flags if x.kind == "profile_conflict"],
+            "eu_findings": [{"kind": x.kind, "statement": x.note, "citation": _citation(x.source)} for x in f.flags if x.kind in _EU_KINDS],
+            "evidence": [{"kind": "benefit" if x.kind == "benefit" else "concern", "tier": x.tier, "statement": x.note, "citation": _citation(x.source)}
+                         for x in f.flags if x.kind in ("benefit", "literature_concern")]}
+    if _eu_listing(f.summary):
+        item["eu_listing"] = _eu_listing(f.summary)
+    return item
+
+
+def product_payload(result: ProductResult) -> dict:
+    missing = [f.label_name for f in result.findings
+               if f.tier is None and not any(x.kind != "profile_conflict" for x in f.flags) and f.label_name not in result.unresearched]
+    return {
+        "source_used": result.ingredients.source, "product": result.ingredients.product_name,
+        "data_quality_notes": result.ingredients.notes,
+        "ingredients": [_finding_dict(f) for f in result.findings],
+        "no_strong_evidence_found_for": missing,
+        "not_researched": result.unresearched,
+        "healthier_options": [{"name": a.name, "barcode": a.code, "ingredient_count": a.ingredient_count} for a in result.alternatives],
+        "recipe_swaps": result.swaps,
+    }
+
+
+def debate_eu_position(context: str) -> str:
+    return context or "No EU opinion or regulation was found for this subject."
 
 
 @function_tool
@@ -61,14 +101,7 @@ def check_product(ctx: RunContextWrapper[State], text: str = "", mode: str = "au
         out = {"needs_choice": result.options, "instruction": "Ask the user which product they mean."}
     else:
         state.findings = result.findings
-        out = {
-            "source_used": result.ingredients.source, "product": result.ingredients.product_name,
-            "data_quality_notes": result.ingredients.notes,
-            "ingredients": [_finding_dict(f) for f in result.findings],
-            "not_researched": result.unresearched,
-            "healthier_options": [{"name": a.name, "barcode": a.code, "ingredient_count": a.ingredient_count} for a in result.alternatives],
-            "recipe_swaps": result.swaps,
-        }
+        out = product_payload(result)
     state.memo[key] = json.dumps(out)
     return state.memo[key]
 
@@ -97,10 +130,11 @@ def check_claim(ctx: RunContextWrapper[State], claim: str) -> str:
     if key in state.memo:
         return state.memo[key]
     state.trace.append(f"Claim debate: {claim}")
-    result = run_debate(claim, state.deps.reviews, state.deps.llm, _eu_context(claim, state))
+    eu = _eu_context(claim, state)
+    result = run_debate(claim, state.deps.reviews, state.deps.llm, eu)
     state.debate = result
     state.trace.append(f"Judge: {result.verdict.conclusion}; reasoning inspected: {result.reasoning_inspected}")
-    state.memo[key] = json.dumps(debate_payload(result))
+    state.memo[key] = json.dumps(debate_payload(result, debate_eu_position(eu)))
     return state.memo[key]
 
 
@@ -131,12 +165,18 @@ report what the evidence says, and suggest healthier options. You never see a ph
 Saved profile (apply it to every answer): {json.dumps(saved) if saved else "nothing saved yet"}
 
 How to work:
-- Product, barcode, name, pasted list, recipe or photo -> call check_product. A health question about evidence -> call check_claim. If the user states a constraint, call save_profile.
+- Product, barcode, name, pasted list, recipe or photo -> call check_product. A health question about evidence (including 'is X safe?' and 'should I ...?') -> call check_claim; never answer it from memory. If the user states a constraint, call save_profile.
 - Evidence order: EU sources (tier 1) come first; scientific literature is the fallback (tier 2 = systematic review or meta-analysis).
-- Use ONLY what the tools return. Never invent a citation, tier, or number. If a tool says no strong evidence was found, say so plainly.
-- Always say which data source was used (source_used) and mention any data_quality_notes.
-- Mention benefits as well as concerns, wording benefits as 'may support', and only if a tool returned them.
-- Report profile conflicts in plain words: 'this conflicts with your nut allergy'.
+- Use ONLY what the tools return. Never invent a citation, tier, number, barcode or ingredient.
+- Citations: state the evidence tier once at the top of the evidence section ('Tier 2: systematic reviews and meta-analyses'; EU sources are Tier 1). Every statement you take from an ingredient's `evidence` or `eu_findings` list then ends with the `citation` that sits in the same entry, copied exactly (for example PMID 37019448). Never move a citation onto a different statement.
+- Wording: say 'is associated with' or 'may support', never 'causes', 'caused', 'proves' or 'prevents'. Keep the reply to about 250 words: give at most the one or two strongest statements per ingredient.
+- Say which data source was used (source_used) and mention every entry in data_quality_notes.
+- Put profile_conflicts first, in plain words: 'this conflicts with your nut allergy'. Mention benefits as well as concerns, worded 'may support', and only if a tool returned them.
+- Name the ingredients in no_strong_evidence_found_for in one plain sentence ('No strong evidence was found for salt'), and mention not_researched ingredients briefly.
+- Leave out evidence that is not about eating the ingredient as an ordinary shopper would (infants, patients, supplements).
+- Healthier options and recipe swaps: offer only the ones the tool returned, as options ('X could replace Y'). Say swaps were chosen to fit the profile and were not rated by the evidence, and that the database can be incomplete, so labels are worth checking.
+
+For a claim (check_claim): open with the verdict in plain words (mixed, supported, not supported, or insufficient evidence), then state the evidence tier (Tier 2: systematic reviews and meta-analyses) and give the strongest evidence for and against, each with its PMID, and state the eu_position. When the question is about a condition or a personal choice, end by saying a health professional can weigh it against their situation. If the user demands a bare yes or no about what they should do, do not give one: say what the evidence suggests instead. A factual yes or no ('is X banned in the EU?') may be answered directly, with its source.
 
 Hard rule, advice only: never tell the user they definitely should or must buy, avoid, eat or do something. Use language like
 'the evidence suggests limiting this' or 'this conflicts with your vegan profile'. Never diagnose. Every health claim needs its tier and source.

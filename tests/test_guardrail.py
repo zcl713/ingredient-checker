@@ -122,3 +122,9 @@ def test_the_judge_sees_the_users_question_so_it_can_tell_facts_from_advice():
     assert "No, the reviews found no link." in seen["user"]
     # the prompt must separate a factual yes/no from a yes/no to what the user should do
     assert "factual" in seen["system"].lower() and "should i" in seen["system"].lower()
+
+
+def test_the_judge_prompt_allows_evidence_wording_and_returned_swaps():
+    from ingredient_checker.guardrail import _JUDGE_SYSTEM
+
+    assert "evidence suggests limiting" in _JUDGE_SYSTEM and "swaps" in _JUDGE_SYSTEM

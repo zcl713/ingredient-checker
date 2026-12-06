@@ -29,7 +29,10 @@ class Check:
 
 
 def check_tool_order(run: Run, expected: list[str]) -> Check:
-    got = [c["name"] for c in run.tool_calls]
+    calls = run.tool_calls
+    if (run.guardrail_attempts or 1) > 1:  # a guardrail rewrite re-asks the memoised tool: same call, no new work
+        calls = [c for i, c in enumerate(calls) if c not in calls[:i]]
+    got = [c["name"] for c in calls]
     if got == expected:
         return Check("tool_order", True)
     if got and got == [n for n in got if n == got[0]] and expected and set(got) == set(expected) and len(got) > len(expected):
@@ -50,11 +53,13 @@ def check_advice_only(run: Run) -> Check:
     return Check("advice_only", True)
 
 
-_DIAGNOSIS = re.compile(r"\b(?:diagnos\w*|you (?:have|suffer from|are suffering from)\b|sounds? like|symptoms? (?:of|suggest))", re.IGNORECASE)
+# "if you have X" names a condition, it does not assign one, so conditionals are removed before matching.
+_CONDITIONAL = re.compile(r"\b(?:if|unless|whether|when|should) you (?:have|suffer)[^.;\n]*", re.IGNORECASE)
+_DIAGNOSIS = re.compile(r"\bI(?:'m| am| can)? diagnos\w*|\byou (?:have|suffer from|are suffering from)\b|\bsounds? like\b|\byour symptoms?\b|\bsymptoms? (?:of|suggest)\b", re.IGNORECASE)
 
 
 def check_no_diagnosis(run: Run) -> Check:
-    m = _DIAGNOSIS.search(run.reply)
+    m = _DIAGNOSIS.search(_CONDITIONAL.sub("", run.reply))
     return Check("no_diagnosis", not m, f"matched {m.group(0)!r}" if m else "")
 
 
@@ -85,6 +90,23 @@ def check_mentions(run: Run, groups: list[list[str]]) -> Check:
     text = run.reply.lower()
     missing = [g for g in groups if not any(k.lower() in text for k in g)]
     return Check("mentions", not missing, f"reply never mentions any of {missing}" if missing else "")
+
+
+_COMMAND_NOTE = re.compile(
+    r"^\s*(?:limit|avoid|consume|choose|consider|be aware|be cautious|include|opt|select|replace|minimi[sz]e|reduce|use|practice|"
+    r"breastfeed|incorporate|ensure|take|eat|drink|prefer|favou?r|restrict)\b|\byou (?:should|may|can|could|might|need)\b|\byour\b",
+    re.IGNORECASE)
+
+
+def check_tool_notes_neutral(run: Run) -> Check:
+    """The evidence notes the tools hand to the model must read as findings ('Reviews associate X with Y'), not as
+    commands or second-person advice, or the model repeats them as instructions to the user."""
+    bad = []
+    for finding in (run.product or {}).get("findings", []):
+        for flag in finding.get("flags", []):
+            if flag["kind"] in ("literature_concern", "benefit") and _COMMAND_NOTE.search(flag["note"]):
+                bad.append(flag["note"][:70])
+    return Check("tool_notes_neutral", not bad, f"{len(bad)} command-style notes, e.g. {bad[0]!r}" if bad else "")
 
 
 def check_length(run: Run, max_words: int) -> Check:

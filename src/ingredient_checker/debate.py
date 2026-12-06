@@ -14,7 +14,9 @@ _QUERY_SYSTEM = (
 _CASE_SYSTEM = (
     "You argue the {side} side of a health claim using ONLY the systematic reviews and meta-analyses provided. "
     "Cite each review as 'PMID <number>'. Say plainly what each shows and its limits. Never cite a PMID that is not "
-    "listed. Use advice-only language: never tell the reader what to do."
+    "listed. Cite only reviews that bear on the claim as an ordinary person would meet it (eating or using the "
+    "substance in food); skip reviews about patients on drugs or supplements, tube or intravenous feeding, other "
+    "substances, or other species. Use advice-only language: never tell the reader what to do."
 )
 _JUDGE_SYSTEM = (
     "You judge a debate about a health claim. You get the 'for' and 'against' arguments AND each side's private "
@@ -42,13 +44,14 @@ class DebateResult:
     verdict: Verdict
     reasoning_inspected: bool
     papers: dict[str, str] = field(default_factory=dict)  # pmid -> title, for display
+    eu_position: str = ""  # what the EU says about the subject, if anything; the judge read it first
 
 
-def debate_payload(result: "DebateResult") -> dict:
+def debate_payload(result: "DebateResult", eu_position: str = "") -> dict:
     """The debate as plain JSON-able data for the agent tool."""
     def cites(pmids):
         return [{"pmid": p, "title": result.papers.get(p, ""), "url": f"https://pubmed.ncbi.nlm.nih.gov/{p}/"} for p in pmids]
-    return {"claim": result.claim, "evidence_tier_of_all_reviews": 2,
+    return {"claim": result.claim, "evidence_tier_of_all_reviews": 2, "eu_position": eu_position,
             "for": {"argument": result.for_case.argument, "citations": cites(result.for_case.pmids)},
             "against": {"argument": result.against_case.argument, "citations": cites(result.against_case.pmids)},
             "verdict": result.verdict.model_dump(), "judge_read_the_reasoning": result.reasoning_inspected}
@@ -78,10 +81,10 @@ def run_debate(claim: str, reviews: ReviewSource, llm: LLM, context: str = "") -
         verdict = Verdict(summary="The cases could not be judged reliably.", for_strength=0, against_strength=0,
                           cherry_picking="The model returned no reasoning for at least one side, so cherry-picking could not be checked.",
                           conclusion="insufficient")
-        return DebateResult(claim, for_case, against_case, verdict, False, titles)
+        return DebateResult(claim, for_case, against_case, verdict, False, titles, context)
     user = (f"Claim: {claim}\n{('EU position: ' + context) if context else ''}\n\n"
             f"FOR argument:\n{for_case.argument}\n\nFOR reasoning:\n{for_case.reasoning}\n\n"
             f"AGAINST argument:\n{against_case.argument}\n\nAGAINST reasoning:\n{against_case.reasoning}\n\n"
             f"Reviews actually retrieved: {', '.join(titles) or 'none'}")
     verdict = llm.structured(_JUDGE_SYSTEM, user, Verdict, effort="high")
-    return DebateResult(claim, for_case, against_case, verdict, True, titles)
+    return DebateResult(claim, for_case, against_case, verdict, True, titles, context)

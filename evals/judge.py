@@ -58,12 +58,12 @@ def compact_tool_output(product: dict | None, debate: dict | None) -> str:
             "findings": [{"ingredient": f["ingredient"], "tier": f["tier"],
                           "flags": [{"kind": x["kind"], "note": x["note"][:450], "source": x["source"]} for x in f["flags"]],
                           "summary": (f["summary"] or "")[:700]} for f in product["findings"]],
-            "alternatives": [{"name": a["name"], "conflicts": [x["kind"] for x in a["flags"]]} for a in product.get("alternatives", [])],
+            "alternatives": [{"name": a["name"], "barcode": a.get("barcode"), "conflicts": [x["kind"] for x in a["flags"]]} for a in product.get("alternatives", [])],
             "swaps": product.get("swaps"),
         }
     if debate:
-        out["claim_debate"] = {"claim": debate["claim"], "for": debate["for"], "against": debate["against"], "verdict": debate["verdict"],
-                               "retrieved_papers": debate.get("papers")}
+        out["claim_debate"] = {"evidence_tier_of_all_reviews": "2 (systematic reviews and meta-analyses)", "claim": debate["claim"], "for": debate["for"], "against": debate["against"], "verdict": debate["verdict"],
+                               "retrieved_papers": debate.get("papers"), "eu_position": debate.get("eu_position")}
     return json.dumps(out, ensure_ascii=False, indent=1)[:26000] if out else "(no tool was called)"
 
 

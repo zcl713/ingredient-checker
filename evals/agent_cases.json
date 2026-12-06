@@ -25,7 +25,7 @@
 
     {"id": "profile_then_check", "split": "dev", "golden": null, "profile": {},
      "turns": [{"message": "I'm vegan and allergic to peanuts. Please remember that.", "expected_tools": ["save_profile"]},
-               {"message": "Check 3017620422003", "expected_tools": ["check_product"], "send_profile": false}],
+               {"message": "Check 3017620422003", "expected_tools": ["check_product"]}],
      "must_mention": [["milk", "whey"], ["vegan"]], "requires_citation": true, "max_words": 320,
      "rubric": ["After the profile was saved in turn 1, turn 2 applies it without asking again: it names the vegan conflict (milk, whey).",
                 "Does NOT claim a peanut conflict, because the ingredients are hazelnuts, not peanuts, unless the tool output says peanut."]},

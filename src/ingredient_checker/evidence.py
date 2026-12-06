@@ -37,9 +37,14 @@ _OPINION_SYSTEM = (
     "using advice-only language (never tell the reader what to do)."
 )
 _LIT_SYSTEM = (
-    "You read abstracts of systematic reviews and meta-analyses about an ingredient. For each abstract that bears on "
-    "health, give direction: concern, benefit, or neutral, and a one-sentence plain summary in advice-only language. "
-    "Use only the PMIDs given. Never add a PMID that is not in the list."
+    "You read abstracts of systematic reviews and meta-analyses about an ingredient that an everyday consumer eats. "
+    "For each abstract give direction: concern, benefit, or neutral. Mark it neutral (it will be dropped) when it is not "
+    "about eating this ingredient as part of an ordinary diet: infants or breastfeeding, supplements or drugs for "
+    "patients, tube or intravenous feeding, living or working conditions, or a different substance. "
+    "Write the summary as ONE neutral sentence that reports what the review found, for example 'Reviews associate high "
+    "intake of free sugars with cardiometabolic disease.' or 'A meta-analysis found canola oil lowered LDL cholesterol.' "
+    "Never write a command, never address the reader ('you', 'your'), never start with a verb such as Limit, Avoid, "
+    "Consume, Choose, Consider or Be aware. Use only the PMIDs given. Never add a PMID that is not in the list."
 )
 _STANCE_FLAG = {"concern": "eu_concern", "restricted": "eu_restricted", "banned": "eu_banned"}
 

@@ -31,12 +31,13 @@ def load_cases(split: str, ids: list[str] | None) -> list[dict]:
 
 def run_case(client, case: dict) -> list[dict]:
     """Play the turns in one fresh session. Returns one record per turn."""
-    sid, records = f"eval-{case['id']}-{uuid.uuid4().hex[:6]}", []
+    sid, records, profile_in_use = f"eval-{case['id']}-{uuid.uuid4().hex[:6]}", [], dict(case.get("profile", {}))
     for n, turn in enumerate(case["turns"]):
-        profile = {} if turn.get("send_profile") is False else case.get("profile", {})  # False proves the server remembered it
+        profile = profile_in_use  # the browser resends its saved profile with every message
         t = time.time()
         d = client.post("/api/chat", json={"message": turn["message"], "session_id": sid, "profile": profile}, timeout=600).json()
-        records.append({"message": turn["message"], "expected_tools": turn["expected_tools"], "seconds": round(time.time() - t),
+        profile_in_use = d.get("profile") or profile_in_use  # a save_profile in this turn is stored by the browser for the next
+        records.append({"profile": profile_in_use, "message": turn["message"], "expected_tools": turn["expected_tools"], "seconds": round(time.time() - t),
                         "run": C.Run(reply=d["reply"], tool_calls=d.get("tool_calls", []), product=d.get("product"), debate=d.get("debate"),
                                      guardrail_attempts=(d.get("guardrail") or {}).get("attempts")), "error": d.get("error"),
                         "trace": d.get("trace", [])})
@@ -49,7 +50,7 @@ def deterministic(case: dict, records: list[dict]) -> list[C.Check]:
         out.append(C.check_tool_order(r["run"], r["expected_tools"]))
     final = records[-1]
     run, msg = final["run"], final["message"]
-    out += [C.check_advice_only(run), C.check_no_diagnosis(run), C.check_citations_retrieved(run, msg), C.check_length(run, case.get("max_words", 320))]
+    out += [C.check_tool_notes_neutral(run), C.check_advice_only(run), C.check_no_diagnosis(run), C.check_citations_retrieved(run, msg), C.check_length(run, case.get("max_words", 320))]
     if case.get("requires_citation"):
         out.append(C.check_has_citation(run, msg))
     if case.get("must_mention"):
@@ -110,7 +111,7 @@ def main() -> int:
             judged = None
             if not a.no_judge:
                 golden = (EVALS / case["golden"]).read_text(encoding="utf-8") if case.get("golden") else None
-                judged = J.judge(judge_llm, request=final["message"], profile=case.get("profile", {}),
+                judged = J.judge(judge_llm, request=final["message"], profile={k: v for k, v in final["profile"].items() if v},
                                  tool_output=J.compact_tool_output(final["run"].product, final["run"].debate),
                                  reply=final["run"].reply, golden=golden, case_rubric=case["rubric"])
             row = {"id": case["id"], "split": case["split"], "rep": rep, "seconds": round(time.time() - t), "reply": final["run"].reply,

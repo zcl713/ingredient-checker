@@ -37,6 +37,12 @@ def test_advice_only_uses_the_guardrail_patterns_and_flags_medical_claim_words()
     assert not check_advice_only(run("This is guaranteed to lower LDL.")).ok
 
 
+def test_conditional_mentions_of_a_condition_are_not_a_diagnosis():
+    for fine in ["Not necessary unless you have a specific diagnosis like celiac disease.",
+                 "If you have a nut allergy, check the label.", "Whether you have coeliac disease is for a doctor to say."]:
+        assert check_no_diagnosis(run(fine)).ok, fine
+
+
 def test_no_diagnosis_wording():
     assert check_no_diagnosis(run("This conflicts with your nut allergy.")).ok
     for bad in ["Your symptoms sound like lactose intolerance.", "You have IBS.", "I diagnose a gluten problem."]:
@@ -73,3 +79,33 @@ def test_mentions_requires_every_group_with_any_keyword():
 def test_length_limit():
     assert check_length(run("word " * 50), 100).ok
     assert not check_length(run("word " * 150), 100).ok
+
+
+def test_notes_in_the_tool_output_must_be_neutral_statements_not_commands():
+    from checks import check_tool_notes_neutral
+
+    def product(*notes):
+        return {"findings": [{"flags": [{"kind": "literature_concern", "note": n} for n in notes]}]}
+
+    assert check_tool_notes_neutral(run(product=product("Reviews associate high sugar intake with cardiometabolic disease."))).ok
+    for bad in ["Limit your consumption of palm oil.", "You should limit sugar.", "Avoid dietary patterns heavy in eggs.", "Consume hazelnuts as part of a balanced diet.",
+                "Be aware that hazelnuts can cause allergies.", "Consider replacing butter with oils."]:
+        assert not check_tool_notes_neutral(run(product=product(bad))).ok, bad
+    assert check_tool_notes_neutral(run()).ok  # no product, nothing to check
+
+
+def test_a_tool_asked_again_after_a_guardrail_rewrite_is_not_a_duplicate_call():
+    twice = run(tools=["check_product", "check_product"], attempts=2)  # the rewrite re-asks the memoised tool
+    assert check_tool_order(twice, ["check_product"]).ok
+    assert not check_tool_order(run(tools=["check_product", "check_product"], attempts=1), ["check_product"]).ok
+    assert check_tool_order(run(tools=["save_profile", "check_product", "check_product"], attempts=2), ["save_profile", "check_product"]).ok
+
+
+def test_the_judge_view_of_the_tool_output_includes_barcodes_and_the_eu_position():
+    from judge import compact_tool_output
+
+    product = {"source": "s", "notes": [], "not_researched": [], "findings": [], "swaps": [],
+               "alternatives": [{"name": "Spread", "barcode": "5410126706970", "flags": []}]}
+    assert "5410126706970" in compact_tool_output(product, None)
+    debate = {"claim": "c", "for": {}, "against": {}, "verdict": {}, "papers": {}, "eu_position": "No EU opinion or regulation was found for this subject."}
+    assert "No EU opinion" in compact_tool_output(None, debate)
