@@ -109,3 +109,13 @@ def test_the_judge_view_of_the_tool_output_includes_barcodes_and_the_eu_position
     assert "5410126706970" in compact_tool_output(product, None)
     debate = {"claim": "c", "for": {}, "against": {}, "verdict": {}, "papers": {}, "eu_position": "No EU opinion or regulation was found for this subject."}
     assert "No EU opinion" in compact_tool_output(None, debate)
+
+
+def test_the_judge_view_includes_matched_names_and_option_counts():
+    from judge import compact_tool_output
+
+    product = {"source": "s", "notes": [], "not_researched": [], "swaps": [], "options_note": "ranked by fewer flagged concerns",
+               "findings": [{"ingredient": "E102", "matched_as": "Tartrazine", "tier": 1, "flags": [], "summary": ""}],
+               "alternatives": [{"name": "Spread", "barcode": "123", "ingredient_count": 9, "flags": []}]}
+    view = compact_tool_output(product, None)
+    assert "Tartrazine" in view and '"ingredient_count": 9' in view and "ranked by fewer flagged concerns" in view

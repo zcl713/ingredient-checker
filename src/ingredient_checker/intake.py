@@ -40,13 +40,22 @@ _CLAIM = re.compile(r"^(sans|without|free from|gluten[- ]free|vegan|vegetarian|s
 _PREFIX = re.compile(r"^\s*(ingredients?|ingrédients?|zutaten|ingredientes)\s*:\s*", re.IGNORECASE)
 
 
+# "colour: caramel E150d" and "acidity regulator (E330)" name a function, not an ingredient; the substance after it is the ingredient.
+_CLASS = (r"colou?rs?|colou?rings?|acids?|acidity regulators?|emulsifiers?|sweeteners?|preservatives?|antioxidants?|stabili[sz]ers?|"
+          r"thickeners?|raising agents?|flavou?rings?|flavour enhancers?|gelling agents?|humectants?|anti-?caking agents?|firming agents?")
+_CLASS_PREFIX = re.compile(rf"^(?:{_CLASS})\s*:\s*", re.IGNORECASE)
+# Alone, these are only headers ("colour (caramel)"). "flavouring" and "sweetener" can be real ingredients, so they stay.
+_CLASS_ONLY = re.compile(r"^(?:colou?rs?|colou?rings?|acids?|acidity regulators?|emulsifiers?|preservatives?|antioxidants?|stabili[sz]ers?|"
+                         r"thickeners?|raising agents?|gelling agents?|humectants?|firming agents?)$", re.IGNORECASE)
+
+
 def split_ingredients(text: str) -> list[str]:
     text = _PREFIX.sub("", text)
     text = _STOP.sub("", text)
     text = re.sub(r"\d+(?:[.,]\d+)?\s*%", "", text)  # percentages, including decimal commas
     text = re.sub(r"[()\[\]{}]", ",", text)           # nested lists become flat items
-    parts = (p.strip(" .;:\n\t") for p in re.split(r"[,;]|\.\s", text))  # a full stop ends an item too
-    return [p for p in parts if p and not _CLAIM.match(p)]
+    parts = (_CLASS_PREFIX.sub("", p.strip(" .;:\n\t")) for p in re.split(r"[,;]|\.\s", text))  # a full stop ends an item too
+    return [p for p in parts if p and not _CLAIM.match(p) and not _CLASS_ONLY.match(p)]
 
 
 def _best_text(product: dict) -> tuple[str, str, list[str]]:

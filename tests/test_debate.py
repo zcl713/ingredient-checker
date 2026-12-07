@@ -53,7 +53,7 @@ def test_the_claim_payload_carries_the_eu_position():
     from ingredient_checker.debate import debate_payload
 
     result = run_debate("Are seed oils bad?", Reviews(), FakeLLM())
-    assert debate_payload(result, "No EU opinion or regulation was found for this subject.")["eu_position"].startswith("No EU opinion")
+    assert debate_payload(result, "No EU opinion or regulation could be retrieved for this subject (that does not mean none exists).")["eu_position"].startswith("No EU opinion")
 
 
 def test_the_result_remembers_the_eu_position_it_was_judged_with():

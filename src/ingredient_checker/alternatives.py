@@ -1,7 +1,8 @@
-"""Healthier options: same-category products from Open Food Facts, ranked by the handoff's rule.
+"""Same-category options: products from Open Food Facts, ranked by the handoff's rule (fewer flagged concerns).
 
 Candidates are judged with local checks only (no model call), so twenty candidates cost nothing.
 """
+import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -25,6 +26,23 @@ class Alternative:
     ingredient_count: int = 0
 
 
+_GENERIC_FIRST_WORDS = {"organic", "bio", "chocolate", "original", "classic", "natural", "fresh", "french", "italian", "creamy", "sugar", "white", "dark", "milk"}
+
+
+def _words(name: str) -> list[str]:
+    return re.sub(r"[^a-z0-9]+", " ", name.casefold()).split()
+
+
+def _same_product_line(original_name: str | None, candidate_name: str) -> bool:
+    """'Coca-Cola Zero' is not an alternative to 'Coca-Cola Original': same maker, same line."""
+    a, b = _words(original_name or ""), _words(candidate_name)
+    if not a or not b:
+        return False
+    if " ".join(a) in " ".join(b) or " ".join(b) in " ".join(a):
+        return True
+    return a[0] == b[0] and len(a[0]) >= 4 and a[0] not in _GENERIC_FIRST_WORDS
+
+
 def suggest(original: IngredientList, profile: Profile, off: CategorySource, matcher: Matcher,
             n: int = 3, exclude_code: str | None = None, claims: HealthClaims | None = None) -> list[Alternative]:
     candidates, info = [], {}
@@ -32,6 +50,8 @@ def suggest(original: IngredientList, profile: Profile, off: CategorySource, mat
         for product in off.category(tag, 20):
             code = product.get("code")
             if not code or code == exclude_code or code in info or not product.get("product_name"):
+                continue
+            if _same_product_line(original.product_name, product["product_name"]):
                 continue
             ilist = _from_product(product, "candidate")
             if not ilist.label_names:

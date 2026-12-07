@@ -66,7 +66,7 @@ def test_pasted_list_is_split_and_cleaned():
 
 
 def test_split_handles_nested_commas_and_percentages():
-    assert split_ingredients("cocoa 7,4%, emulsifiers: lecithins (soy, sunflower), vanillin") == ["cocoa", "emulsifiers: lecithins", "soy", "sunflower", "vanillin"]
+    assert split_ingredients("cocoa 7,4%, emulsifiers: lecithins (soy, sunflower), vanillin") == ["cocoa", "lecithins", "soy", "sunflower", "vanillin"]
 
 
 def test_name_with_one_exact_match_is_used_and_stated():
@@ -90,3 +90,13 @@ def test_an_english_list_is_never_sent_to_the_model():
 
 def test_sentence_claims_are_not_ingredients():
     assert split_ingredients("cocoa, vanillin. Sans gluten. Gluten free.") == ["cocoa", "vanillin"]
+
+
+def test_functional_class_words_are_not_ingredients():
+    from ingredient_checker.intake import split_ingredients
+
+    assert split_ingredients("Carbonated water, sugar, colour: caramel E150d, acid: phosphoric acid, natural flavourings") == \
+        ["Carbonated water", "sugar", "caramel E150d", "phosphoric acid", "natural flavourings"]
+    assert split_ingredients("cocoa, emulsifiers: lecithins, vanillin") == ["cocoa", "lecithins", "vanillin"]
+    assert split_ingredients("water, Colour (Caramel E150d), Acidity Regulator (E330)") == ["water", "Caramel E150d", "E330"]
+    assert split_ingredients("sugar, citric acid, colouring foods") == ["sugar", "citric acid", "colouring foods"]  # real names stay

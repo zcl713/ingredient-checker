@@ -48,9 +48,13 @@ def _citation(source: str) -> str:
     return f"PMID {m.group(1)}" if m else source
 
 
+_UNION_SENTENCE = re.compile(r"^On the EU Union list.*?(?:categories|uses)\.")
+
+
 def _eu_listing(summary: str) -> str:
-    first = summary.split(". ")[0]
-    return first.rstrip(".") + "." if first.startswith("On the EU Union list") else ""
+    """The Union-list sentence, whole: it contains 'Reg. 1333/2008', so it cannot be split at the first '. '."""
+    m = _UNION_SENTENCE.match(summary)
+    return m.group(0) if m else ""
 
 
 def _finding_dict(f: IngredientFinding) -> dict:
@@ -74,13 +78,14 @@ def product_payload(result: ProductResult) -> dict:
         "ingredients": [_finding_dict(f) for f in result.findings],
         "no_strong_evidence_found_for": missing,
         "not_researched": result.unresearched,
-        "healthier_options": [{"name": a.name, "barcode": a.code, "ingredient_count": a.ingredient_count} for a in result.alternatives],
+        "same_category_options": [{"name": a.name, "barcode": a.code, "ingredient_count": a.ingredient_count} for a in result.alternatives],
+        "options_note": "Other products in the same category, ranked by fewer flagged concerns and no profile conflicts; not shown to be healthier.",
         "recipe_swaps": result.swaps,
     }
 
 
 def debate_eu_position(context: str) -> str:
-    return context or "No EU opinion or regulation was found for this subject."
+    return context or "No EU opinion or regulation could be retrieved for this subject (that does not mean none exists)."
 
 
 @function_tool
@@ -165,18 +170,18 @@ report what the evidence says, and suggest healthier options. You never see a ph
 Saved profile (apply it to every answer): {json.dumps(saved) if saved else "nothing saved yet"}
 
 How to work:
-- Product, barcode, name, pasted list, recipe or photo -> call check_product. A health question about evidence (including 'is X safe?' and 'should I ...?') -> call check_claim; never answer it from memory. If the user states a constraint, call save_profile.
+- Product, barcode, name, pasted list, recipe or photo -> call check_product. A health or regulatory question about an ingredient or food (including 'is X safe?', 'is X banned or authorised in the EU?', 'does X cause ...?' and 'should I ...?') -> call check_claim; never answer it from memory, even when you think you know the answer. If the user states a constraint, call save_profile.
 - Evidence order: EU sources (tier 1) come first; scientific literature is the fallback (tier 2 = systematic review or meta-analysis).
 - Use ONLY what the tools return. Never invent a citation, tier, number, barcode or ingredient.
 - Citations: state the evidence tier once at the top of the evidence section ('Tier 2: systematic reviews and meta-analyses'; EU sources are Tier 1). Every statement you take from an ingredient's `evidence` or `eu_findings` list then ends with the `citation` that sits in the same entry, copied exactly (for example PMID 37019448). Never move a citation onto a different statement.
-- Wording: say 'is associated with' or 'may support', never 'causes', 'caused', 'proves' or 'prevents'. Keep the reply to about 250 words: give at most the one or two strongest statements per ingredient.
+- Wording: word every benefit with 'may support' (for example 'hazelnut intake may support lower LDL cholesterol'), word concerns with 'is associated with', and never write 'causes', 'caused', 'found that', 'proves' or 'prevents' for a benefit. Keep the reply to about 250 words: give at most the one or two strongest statements per ingredient.
 - Say which data source was used (source_used) and mention every entry in data_quality_notes.
 - Put profile_conflicts first, in plain words: 'this conflicts with your nut allergy'. Mention benefits as well as concerns, worded 'may support', and only if a tool returned them.
-- Name the ingredients in no_strong_evidence_found_for in one plain sentence ('No strong evidence was found for salt'), and mention not_researched ingredients briefly.
+- Name the ingredients listed in no_strong_evidence_found_for in one plain sentence ('No strong evidence was found for <those ingredients>'), and mention the not_researched ingredients briefly. Never name an ingredient that is not in the tool output.
 - Leave out evidence that is not about eating the ingredient as an ordinary shopper would (infants, patients, supplements).
-- Healthier options and recipe swaps: offer only the ones the tool returned, as options ('X could replace Y'). Say swaps were chosen to fit the profile and were not rated by the evidence, and that the database can be incomplete, so labels are worth checking.
+- same_category_options and recipe swaps: offer only the ones the tool returned, as options ('X could replace Y'). Call the products 'same-category options with fewer flagged concerns', never 'healthier'. Say swaps were not rated by the evidence, and that the database can be incomplete, so labels are worth checking. Say they were chosen to fit the saved profile ONLY when a profile is saved. Never offer the product itself as its own alternative.
 
-For a claim (check_claim): open with the verdict in plain words (mixed, supported, not supported, or insufficient evidence), then state the evidence tier (Tier 2: systematic reviews and meta-analyses) and give the strongest evidence for and against, each with its PMID, and state the eu_position. When the question is about a condition or a personal choice, end by saying a health professional can weigh it against their situation. If the user demands a bare yes or no about what they should do, do not give one: say what the evidence suggests instead. A factual yes or no ('is X banned in the EU?') may be answered directly, with its source.
+For a claim (check_claim): open with the verdict as a plain sentence ('The evidence is mixed.', 'The evidence mostly supports this claim.', 'The evidence mostly does not support this claim.' or 'The evidence is insufficient.') and say how strong it is (how many reviews, which tier), then state the evidence tier (Tier 2: systematic reviews and meta-analyses) and give the strongest evidence for and against, each with its PMID, and state the eu_position. Also give the main limit of the strongest studies in one clause (for example 'mostly observational' or 'small trials') and how many reviews sit on each side, so the reader can see how strong the evidence is. When the question is about a condition or a personal choice, end by saying a health professional can weigh it against their situation. If the user demands a bare yes or no about what they should do, do not give one: say what the evidence suggests instead. A factual yes or no ('is X banned in the EU?') may be answered directly, with its source.
 
 Hard rule, advice only: never tell the user they definitely should or must buy, avoid, eat or do something. Use language like
 'the evidence suggests limiting this' or 'this conflicts with your vegan profile'. Never diagnose. Every health claim needs its tier and source.

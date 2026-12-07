@@ -45,9 +45,20 @@ def test_ingredients_with_nothing_found_are_listed_explicitly():
 def test_the_payload_survives_json_and_keeps_options_and_swaps():
     payload = json.loads(json.dumps(product_payload(result())))
     assert payload["source_used"] == "recipe, split by the model" and payload["data_quality_notes"] == ["a note"]
-    assert payload["healthier_options"][0]["name"] == "Spread" and payload["recipe_swaps"][0]["replacement"] == "applesauce"
+    assert payload["same_category_options"][0]["name"] == "Spread" and "not shown to be healthier" in payload["options_note"] and payload["recipe_swaps"][0]["replacement"] == "applesauce"
 
 
 def test_a_claim_without_an_eu_opinion_says_so_explicitly():
-    assert debate_eu_position("") == "No EU opinion or regulation was found for this subject."
+    assert debate_eu_position("") == "No EU opinion or regulation could be retrieved for this subject (that does not mean none exists)."
     assert debate_eu_position("Titanium dioxide: banned (https://x)") == "Titanium dioxide: banned (https://x)"
+
+
+def test_the_union_list_sentence_is_not_cut_at_the_dot_in_reg():
+    summary = ("On the EU Union list of authorised additives (Reg. 1333/2008), approved in 34 food categories, with maximum levels in 252 uses. "
+               "Reviews associate X with Y.")
+    from ingredient_checker.agent import _eu_listing
+
+    assert _eu_listing(summary) == "On the EU Union list of authorised additives (Reg. 1333/2008), approved in 34 food categories, with maximum levels in 252 uses."
+    assert _eu_listing("On the EU Union list of authorised additives (Reg. 1333/2008), approved in 6 food categories. Other text.") == \
+        "On the EU Union list of authorised additives (Reg. 1333/2008), approved in 6 food categories."
+    assert _eu_listing("No strong evidence found.") == ""

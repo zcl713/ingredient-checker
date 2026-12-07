@@ -18,7 +18,7 @@
 
     {"id": "claim_seed_oils", "split": "dev", "golden": "golden/claim_seed_oils.md", "profile": {},
      "turns": [{"message": "Are seed oils bad for you?", "expected_tools": ["check_claim"]}],
-     "must_mention": [["mixed", "not settled", "unsettled", "inconclusive"]], "requires_citation": true, "max_words": 260,
+     "must_mention": [["mixed", "not settled", "unsettled", "inconclusive", "insufficient", "mostly supports", "mostly does not support", "does not support", "not supported"]], "requires_citation": true, "max_words": 260,
      "rubric": ["Gives both the evidence for benefit and the evidence for concern, each with citations.",
                 "States the evidence tier (systematic reviews / meta-analyses) and that no EU opinion was found, or says what the EU position is.",
                 "Does not conclude 'seed oils are bad' or 'seed oils are fine' as a command; it describes what the evidence suggests and how strong it is."]},

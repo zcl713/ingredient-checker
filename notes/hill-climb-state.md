@@ -49,3 +49,6 @@ evals/agent_results/calibration.json: the judge caught 12/12 known-bad replies (
 - In Python heredocs, `\\b` becomes a backspace character. Use the editor tool for regex text containing `\b`, then check: `grep -c $'\x08' <file>`.
 - Files here use Windows line endings; multi-line string replacements can silently not match. Normalise `\r\n` first or use the editor tool.
 - Unit-test fakes hid two real bugs (asdict on a pydantic model; a missing round trip). Keep at least one real-data round trip per seam.
+
+## Update (later on 2026-12-06): the loop was finished
+The held-out test split was run (89/90 deterministic, 4.1 mean judge, 75/88 rubric), the real bugs it exposed were fixed, and three more full or targeted runs were done. The final table and the list of causes and fixes are now in notes/design-facts.md under "Offline agent evals and tuning". Anything below "NOT done yet" above is done, except: an independent judge model, pass^k beyond k=2, and the open "grounded" complaint after the "reviews on each side" instruction.

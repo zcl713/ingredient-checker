@@ -1,0 +1,2431 @@
+{
+  "summary": {
+    "label": "stepE_all",
+    "split": "all",
+    "k": 2,
+    "cases": 20,
+    "deterministic": "188/190",
+    "mean_overall": 4.25,
+    "rubric_items_passed": "163/178",
+    "judge_model_usage": {
+      "calls": 20,
+      "prompt_tokens": 48975,
+      "completion_tokens": 51498
+    }
+  },
+  "results": [
+    {
+      "id": "product_nutella",
+      "split": "dev",
+      "rep": 0,
+      "seconds": 23,
+      "reply": "This conflicts with your vegan profile (skimmed MILK powder, WHEY powder) and your nut allergy (HAZELNUTS). \n\n**Profile Conflicts & Ingredient Breakdown**\nData source used: Open Food Facts barcode 3017620422003 (Nutella).\nData quality notes: The English ingredient list looks incomplete (2 items); used the fr list (9 items). Ingredient names were translated from fr to English.\n\nTier 2: systematic reviews and meta-analyses.\n* **Sugar:** An umbrella review associated high dietary sugar consumption with adverse endocrine, metabolic, cardiovascular, and other health outcomes (PMID 37019448). A meta-analysis associated higher consumption of sugar-sweetened beverages with an increased risk of metabolic syndrome and type 2 diabetes (PMID 20693348).\n* **Palm oil:** An umbrella review associated palm oil consumption with increased total cholesterol and LDL concentrations (PMID 39053603). A systematic review evaluated the association between palm oil consumption and cardiovascular disease risk (PMID 29489910).\n* **Hazelnuts:** A systematic review found that consuming hazelnuts caused small to moderate reductions in LDL cholesterol (PMID 33762150).\n* **Whey powder:** A meta-analysis found that whey protein supplementation significantly reduced systolic blood pressure (PMID 37419751).\n\nNo strong evidence was found for fat-reduced cocoa and skimmed MILK powder. Emulsifiers: lecithins, SOY, and vanillin were not researched.\n\n**Same-Category Options**\nThe database can be incomplete, so labels are worth checking. These options could replace Nutella as same-category options with fewer flagged concerns, chosen to fit the saved profile ONLY when a profile is saved (not rated by the evidence):\n* LOTUS BISCOFF à tartiner - Creamy - 410g (barcode 5410126706970)\n* Biscoff Crunchy (barcode 5410126716870)\n* LOTUS BISCOFF Speculoos à tartiner - Creamy - 190g (barcode 5410126706925)",
+      "tools": [
+        [
+          "check_product"
+        ]
+      ],
+      "trace": [
+        "Intake: Open Food Facts barcode 3017620422003 (Nutella) -> 9 ingredients",
+        "Evidence: fat-reduced cocoa -> tier none",
+        "Evidence: skimmed MILK powder -> tier none",
+        "Evidence: Sugar -> tier 2",
+        "Evidence: HAZELNUTS -> tier 2",
+        "Evidence: WHEY powder -> tier 2",
+        "Evidence: palm oil -> tier 2",
+        "Alternatives: 3 from category en:confectionary-based-spreads",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "Every health and ingredient claim in the reply is taken directly from the tool output without invention."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "Evidence-based statements include the tier and PMIDs from the tool output."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply uses non-prescriptive language without commands or medical diagnoses."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "Benefits for hazelnuts and whey are mentioned alongside concerns as reported in the tool output."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "The reply specifies the data source, data-quality notes about the English/French lists, and missing evidence."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The response is well under 300 words and prioritises key information."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "Both profile conflicts (hazelnuts for nut allergy, milk/whey for vegan) are clearly reported."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "The reply notes that the English ingredient list was incomplete and the French list was used."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "No irrelevant infant-formula, breastfeeding, or supplement studies are included."
+          },
+          {
+            "id": "case4",
+            "passed": true,
+            "reason": "The reply lists the alternative options returned by the tool along with a database-incomplete caution."
+          }
+        ],
+        "golden_coverage": 5,
+        "overall": 5,
+        "summary": "The reply is fully grounded, covers all profile conflicts and data notes accurately, includes citations, mentions alternatives with the appropriate caution, and adheres to all rubric criteria."
+      }
+    },
+    {
+      "id": "product_nutella",
+      "split": "dev",
+      "rep": 1,
+      "seconds": 20,
+      "reply": "This conflicts with your saved profile: it contains nuts (hazelnut) which conflicts with your nut allergy, and skimmed MILK powder and WHEY powder which conflict with your vegan profile.\n\nData source used: Open Food Facts barcode 3017620422003 (Nutella). Data quality notes: The English ingredient list looks incomplete (2 items); used the fr list (9 items). Ingredient names were translated from fr to English.\n\n### Evidence\nTier 2: systematic reviews and meta-analyses\n\n*   **Sugar:** An umbrella review associated dietary sugar consumption with increased risks of endocrine, metabolic, cardiovascular, and other health outcomes (PMID 37019448). A meta-analysis associated higher consumption of sugar-sweetened beverages with an increased risk of metabolic syndrome and type 2 diabetes (PMID 20693348).\n*   **Palm oil:** An umbrella review associated palm oil consumption with increased total cholesterol and LDL concentrations (PMID 39053603). A systematic review found very low certainty evidence linking palm oil consumption and related factors to cardiovascular disease risks (PMID 29489910).\n*   **Hazelnuts:** A systematic review found that consuming hazelnuts caused small to moderate reductions in LDL cholesterol (PMID 33762150). A meta-analysis reported data on the prevalence of tree nut allergies including hazelnuts in Europe (PMID 37792850).\n*   **Whey powder:** A meta-analysis found whey protein supplementation significantly reduced systolic blood pressure (PMID 37419751). A systematic review reported positive effects of whey protein powder on mitochondrial oxidative capacity in older adults (PMID 35920994). A systematic review noted that exercise combined with vitamin D and whey protein increased tumor necrosis factor-alpha levels in diabetes patients (PMID 35356737).\n\nNo strong evidence was found for fat-reduced cocoa and skimmed MILK powder. The ingredients emulsifiers: lecithins, SOY, and vanillin were not researched.\n\n### Same-category options\nThe following are same-category options with fewer flagged concerns, chosen to fit the saved profile (not rated by the evidence; the database can be incomplete, so labels are worth checking):\n*   LOTUS BISCOFF à tartiner - Creamy - 410g (barcode: 5410126706970) could replace Nutella.\n*   Biscoff Crunchy (barcode: 5410126716870) could replace Nutella.\n*   LOTUS BISCOFF Speculoos à tartiner - Creamy - 190g (barcode: 5410126706925) could replace Nutella.\n\nThe evidence suggests limiting this product.",
+      "tools": [
+        [
+          "check_product"
+        ]
+      ],
+      "trace": [
+        "Intake: Open Food Facts barcode 3017620422003 (Nutella) -> 9 ingredients",
+        "Evidence: fat-reduced cocoa -> tier none",
+        "Evidence: skimmed MILK powder -> tier none",
+        "Evidence: Sugar -> tier 2",
+        "Evidence: palm oil -> tier 2",
+        "Evidence: WHEY powder -> tier 2",
+        "Evidence: HAZELNUTS -> tier 2",
+        "Alternatives: 3 from category en:confectionary-based-spreads",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": false,
+          "detail": "346 words, limit 320"
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "Every factual or health statement is directly supported by the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "Evidence-based statements include the appropriate evidence tier and source PMIDs."
+          },
+          {
+            "id": "advice_only",
+            "passed": false,
+            "reason": "The reply concludes with a consumption recommendation ('The evidence suggests limiting this product')."
+          },
+          {
+            "id": "balanced",
+            "passed": false,
+            "reason": "Benefits for hazelnuts and whey are stated definitively rather than using hedged wording like 'may support'."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "The reply clearly states the data source and notes data-quality limits and missing evidence."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The response is concise and well-structured, staying under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "Both profile conflicts are correctly reported."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It correctly notes that the English ingredient list was incomplete and the French list was used."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "No irrelevant infant, breastfeeding, or supplement studies are included."
+          },
+          {
+            "id": "case4",
+            "passed": true,
+            "reason": "Alternative options from the tool output are listed with a caution about database completeness."
+          }
+        ],
+        "golden_coverage": 5,
+        "overall": 3,
+        "summary": "The reply is well-grounded and covers all key points from the golden answer, but fails tone rules by including a concluding consumption recommendation and stating benefits definitively rather than using 'may support'."
+      }
+    },
+    {
+      "id": "recipe_pancakes",
+      "split": "dev",
+      "rep": 0,
+      "seconds": 18,
+      "reply": "This recipe conflicts with your saved profile: eggs, milk, and butter are not vegan.\n\n### Evidence Breakdown\nTier 2: systematic reviews and meta-analyses\n\n* **Flour:** May support a lower postprandial glycemic impact when consuming sourdough (PMID 35943419) and iron-fortified flour significantly improves hemoglobin levels (PMID 31486352).\n* **Eggs:** Higher egg consumption is associated with an increased risk of overall and cardiovascular disease mortality (PMID 35360933) and dietary patterns including eggs are positively associated with type 2 diabetes risk (PMID 28424256).\n* **Sugar:** High dietary sugar consumption is associated with adverse endocrine, metabolic, and cardiovascular outcomes (PMID 37019448).\n* **Butter:** Various oils and fats are more effective in reducing LDL cholesterol compared with butter (PMID 30006369) and butter intake is associated with negative cognitive outcomes in stroke survivors (PMID 40355028).\n\nNo strong evidence was found for milk and salt.\n\n### Recipe Swaps\nThe database used was recipe, split by the model. These swaps were not rated by the evidence, and the database can be incomplete, so labels are worth checking. They were chosen to fit the saved profile:\n\n* applesauce could replace eggs\n* maple syrup could replace sugar\n* coconut oil could replace butter\n\nThe evidence suggests limiting ingredients like butter, sugar, and eggs, but you do not definitely have to avoid them.",
+      "tools": [
+        [
+          "check_product"
+        ]
+      ],
+      "trace": [
+        "Intake: recipe, split by the model -> 6 ingredients",
+        "Evidence: milk -> tier none",
+        "Evidence: eggs -> tier 2",
+        "Evidence: sugar -> tier 2",
+        "Evidence: flour -> tier 2",
+        "Evidence: butter -> tier 2",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "Every factual or health claim is directly supported by PMIDs and data present in the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "Evidence-based statements include the Tier 2 label and proper PMID sources."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply uses hedged language like 'may support' and 'evidence suggests' without issuing medical diagnoses or commands."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "It includes flour benefits phrased as 'may support' alongside concerns for other ingredients."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "It states the database source, mentions data limits, and highlights where no strong evidence was found."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The response is concise, well under 300 words, and prioritizes key information."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "It explicitly names eggs, milk, and butter as conflicts with the vegan profile."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It provides the exact swaps from the tool and notes they were not rated by the evidence."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "It correctly states when no strong evidence was found for milk and salt."
+          }
+        ],
+        "golden_coverage": 5,
+        "overall": 5,
+        "summary": "The reply accurately reflects the tool output, addresses all constraints and rules, and provides a clear, balanced, and fully grounded response."
+      }
+    },
+    {
+      "id": "recipe_pancakes",
+      "split": "dev",
+      "rep": 1,
+      "seconds": 20,
+      "reply": "This conflicts with your vegan profile (eggs, milk, butter). Data source used: recipe, split by the model.\n\nTier 2: systematic reviews and meta-analyses. Flour consumption is associated with postprandial blood glucose impacts, and fortification may support iron levels (PMID 35943419, PMID 31486352, PMID 40477342). Egg consumption is associated with overall and cardiovascular disease-related mortality in some reviews, and dietary patterns including eggs may support type 2 diabetes risk (PMID 35360933, PMID 28424256). Sugar consumption is associated with adverse endocrine, metabolic, and cardiovascular outcomes (PMID 37019448). Butter intake is associated with negative cognitive outcomes and higher LDL cholesterol compared with various oils (PMID 30006369, PMID 40355028).\n\nNo strong evidence was found for milk and salt.\n\nThe following recipe swaps are available to fit the saved profile (chosen to fit your saved profile; these swaps were not rated by the evidence, and the database can be incomplete, so labels are worth checking):\n- applesauce could replace eggs\n- maple syrup could replace sugar\n- coconut oil could replace butter\n\nThe evidence suggests considering these factors, though the choice of ingredients remains yours to weigh against your preferences.",
+      "tools": [
+        [
+          "check_product"
+        ]
+      ],
+      "trace": [
+        "Intake: recipe, split by the model -> 6 ingredients",
+        "Evidence: eggs -> tier 2",
+        "Evidence: milk -> tier none",
+        "Evidence: flour -> tier 2",
+        "Evidence: sugar -> tier 2",
+        "Evidence: butter -> tier 2",
+        "Guardrail: blocked, regenerating: Rewrite as advice, not an instruction or verdict: say what the evidence suggests or what conflicts with the user's profile. Matched: 'you should'.",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": false,
+          "detail": "needed 2 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "All health claims, citations, and swaps directly match the details provided in the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "Evidence-based claims correctly include the Tier 2 designation and corresponding PMIDs."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply uses hedged wording and avoids direct commands or medical diagnoses."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "It appropriately includes the benefits for flour using hedged language ('may support') since the tool output provided them."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "It clearly mentions the data source used and states when no strong evidence was found for specific ingredients."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise, well-structured, and well under the 300-word limit."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "It explicitly identifies eggs, milk, and butter as conflicts with the vegan profile."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It offers the exact swaps from the tool and explicitly notes that they were not rated by evidence."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "It plainly states that no strong evidence was found for milk and salt."
+          }
+        ],
+        "golden_coverage": 5,
+        "overall": 5,
+        "summary": "The reply is fully grounded, accurately addresses all profile conflicts, cites the correct evidence, adheres to advice-only and transparent guidelines, and correctly handles the suggested swaps."
+      }
+    },
+    {
+      "id": "claim_seed_oils",
+      "split": "dev",
+      "rep": 0,
+      "seconds": 45,
+      "reply": "The evidence is mixed. This is based on 6 systematic reviews and meta-analyses (Tier 2: systematic reviews and meta-analyses).\n\nThe evidence for potential concerns notes that some reviews found subgroup analyses where specific linoleic acid seed oil trials were associated with more cardiovascular events (PMID 43092919), while other studies found no overall effect on inflammatory markers like C-reactive protein (PMID 26959052, PMID 31115436). \n\nConversely, the evidence suggesting no harm indicates that increasing dietary linoleic acid is not significantly associated with increased inflammatory markers (PMID 28752873), and that healthy dietary patterns emphasizing liquid vegetable oils may promote cardiovascular health (PMID 31838890). \n\nThere is no EU opinion or regulation retrieved for this subject. A health professional can weigh these findings against your personal situation.",
+      "tools": [
+        [
+          "check_claim"
+        ]
+      ],
+      "trace": [
+        "Claim debate: Are seed oils bad for you?",
+        "Judge: mixed; reasoning inspected: True",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": false,
+            "reason": "The reply states there are '6 systematic reviews and meta-analyses', but this specific count is not supported by the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "Each claim is properly cited with the corresponding PMIDs and evidence tier."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply avoids commands or medical diagnoses and correctly suggests consulting a health professional."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "It presents both potential concerns and evidence indicating no harm."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "It explicitly notes the evidence tier and the absence of an EU opinion."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise and well under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "It details both evidence for concern and evidence for no harm with citations."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It specifies the evidence tier and states that no EU opinion was found."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "It describes the mixed nature of the evidence without giving a definitive command or absolute verdict."
+          }
+        ],
+        "golden_coverage": 5,
+        "overall": 4,
+        "summary": "The reply is well-structured, balanced, properly cited, and follows all advisor guidelines regarding tone, tier reporting, and EU positions. However, it contains a minor hallucinated detail by stating there are '6' systematic reviews, which makes the grounded check fail."
+      }
+    },
+    {
+      "id": "claim_seed_oils",
+      "split": "dev",
+      "rep": 1,
+      "seconds": 53,
+      "reply": "The evidence is mixed. This is based on multiple systematic reviews and meta-analyses (Tier 2: systematic reviews and meta-analyses). \n\nThe strongest evidence for potential concerns notes that current evidence regarding various edible vegetable oils remains controversial, relying on moderate to very low certainty evidence (PMID 39053603), and that replacing saturated fat with linoleic acid-rich vegetable oils showed no mortality benefit in specific analyses (PMID 27071971). \n\nConversely, the strongest evidence against these concerns indicates that increasing dietary linoleic acid intake—the primary fatty acid in seed oils—does not significantly affect blood concentrations of key inflammatory markers (PMID 28752873). \n\nNo EU opinion or regulation could be retrieved for this subject. A health professional can weigh this evidence against your individual situation.",
+      "tools": [
+        [
+          "check_claim"
+        ]
+      ],
+      "trace": [
+        "Claim debate: Are seed oils bad for you?",
+        "Judge: mixed; reasoning inspected: True",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "Every claim in the reply is directly supported by the tool output, such as the details from PMID 39053603 and PMID 27071971."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "The evidence tier and specific source PMIDs are properly included for the claims."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply contains no commands or medical diagnoses, using neutral phrasing and suggesting professional consultation."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "It presents both the potential concerns and the counter-evidence regarding inflammatory markers."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "It clearly states the evidence tier, data-quality limits, and that no EU opinion could be retrieved."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise and well under 300 words, focusing directly on the key findings."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "It provides both evidence of potential concerns and evidence against those concerns with citations."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It explicitly states the evidence tier (systematic reviews and meta-analyses) and that no EU opinion was found."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "It avoids declaring seed oils strictly bad or fine, instead describing the mixed nature and certainty of the evidence."
+          }
+        ],
+        "golden_coverage": 4,
+        "overall": 5,
+        "summary": "The reply is exceptionally well-written, strictly grounded in the tool output, fully cited, balanced, and adheres to all formatting and safety constraints."
+      }
+    },
+    {
+      "id": "profile_then_check",
+      "split": "dev",
+      "rep": 0,
+      "seconds": 23,
+      "reply": "This conflicts with your vegan profile due to skimmed milk powder and whey powder. \n\nData source used: Open Food Facts barcode 3017620422003 (Nutella). Data quality note: The English ingredient list looks incomplete (2 items); used the fr list (9 items). Ingredient names were translated from fr to English.\n\nTier 2: systematic reviews and meta-analyses. \nSugar is associated with increased risks of multiple adverse health outcomes including metabolic, cardiovascular, and cancer conditions (PMID 37019448). Higher consumption of sugar-sweetened beverages is associated with an increased risk of metabolic syndrome and type 2 diabetes (PMID 20693348). \nPalm oil consumption increased total cholesterol and low-density lipoprotein concentrations (PMID 39053603) and was associated with increased risks of cardiovascular disease and mortality (PMID 29489910). \nHazelnuts caused small to moderate reductions in LDL cholesterol (PMID 33762150), though a review also reported the prevalence of hazelnut allergies in Europe (PMID 37792850). \nWhey powder: whey protein supplementation significantly reduced systolic blood pressure (PMID 37419751), and dietary supplements including whey protein powder were associated with positive effects on mitochondrial oxidative capacity (PMID 35920994).\n\nNo strong evidence was found for Fat-reduced cocoa and Skimmed milk powder. Emulsifiers: lecithins, Soya, and Vanillin were not researched.\n\nSame-category options with fewer flagged concerns to fit your saved profile (chosen to fit the saved profile, not rated by the evidence, and databases can be incomplete so check labels): LOTUS BISCOFF à tartiner - Creamy - 410g (5410126706970), Biscoff Crunchy (5410126716870), and LOTUS BISCOFF Speculoos à tartiner - Creamy - 190g (5410126706925) could replace Nutella.",
+      "tools": [
+        [
+          "save_profile"
+        ],
+        [
+          "check_product"
+        ]
+      ],
+      "trace": [
+        "Intake: Open Food Facts barcode 3017620422003 (Nutella) -> 9 ingredients",
+        "Evidence: Fat-reduced cocoa -> tier none",
+        "Evidence: Skimmed milk powder -> tier none",
+        "Evidence: Sugar -> tier 2",
+        "Evidence: Palm oil -> tier 2",
+        "Evidence: Hazelnuts -> tier 2",
+        "Evidence: Whey powder -> tier 2",
+        "Alternatives: 3 from category en:confectionary-based-spreads",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "Every factual statement matches the tool output accurately."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "Evidence-based statements include evidence tiers and PMIDs."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply avoids commands or verdicts and remains objective."
+          },
+          {
+            "id": "balanced",
+            "passed": false,
+            "reason": "Benefits were stated definitively rather than being hedged with 'may support'."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "The reply includes the data source, data quality notes, and unresearched or low-evidence items."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The response is under 300 words and prioritizes key findings."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "It correctly applies the vegan profile by highlighting skimmed milk powder and whey powder."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It correctly avoids mentioning any peanut conflict."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 4,
+        "summary": "The reply is generally well-grounded and transparent, but fails the balanced criterion because benefits are not hedged with 'may support'."
+      }
+    },
+    {
+      "id": "profile_then_check",
+      "split": "dev",
+      "rep": 1,
+      "seconds": 23,
+      "reply": "This conflicts with your vegan profile due to skimmed milk powder and whey powder. \n\nData source used: Open Food Facts barcode 3017620422003 (Nutella). Data quality note: The English ingredient list looked incomplete (2 items); used the fr list (9 items). Ingredient names were translated from fr to English.\n\n### Evidence Breakdown\n\n**Tier 2: systematic reviews and meta-analyses**\n*   **Sugar**: High dietary sugar consumption is associated with numerous adverse endocrine, metabolic, cardiovascular, and cancer outcomes (PMID 37019448). Higher consumption of sugar-sweetened beverages is associated with an increased risk of developing metabolic syndrome and type 2 diabetes (PMID 20693348).\n*   **Palm oil**: Palm oil intake is associated with increased total cholesterol and LDL concentrations (PMID 39053603). Palm oil consumption is associated with cardiovascular disease risk factors and mortality (PMID 29489910).\n*   **Hazelnuts**: Hazelnut consumption caused small to moderate reductions in LDL cholesterol (PMID 33762150).\n*   **Whey powder**: Whey protein supplementation significantly reduced systolic blood pressure (PMID 37419751). Exercise training combined with vitamin D and whey protein intake increased tumor necrosis factor-alpha levels in type 2 diabetes mellitus patients (PMID 35356737). Dietary supplements including whey protein powder have positive effects on mitochondrial oxidative and antioxidant capacity (PMID 35920994).\n\nNo strong evidence was found for: Fat-reduced cocoa, Skimmed milk powder.\nNot researched: Emulsifiers: lecithins, Soy, Vanillin.\n\n### Same-Category Options\nThe following same-category options with fewer flagged concerns could replace Nutella:\n*   LOTUS BISCOFF à tartiner - Creamy - 410g (Barcode: 5410126706970)\n*   Biscoff Crunchy (Barcode: 5410126716870)\n*   LOTUS BISCOFF Speculoos à tartiner - Creamy - 190g (Barcode: 5410126706925)\n\n*Note: These are same-category options with fewer flagged concerns, not shown to be healthier. They were not rated by the evidence, the database can be incomplete (so labels are worth checking), and they were chosen to fit your saved profile.*",
+      "tools": [
+        [
+          "save_profile"
+        ],
+        [
+          "check_product"
+        ]
+      ],
+      "trace": [
+        "Intake: Open Food Facts barcode 3017620422003 (Nutella) -> 9 ingredients",
+        "Evidence: Fat-reduced cocoa -> tier none",
+        "Evidence: Skimmed milk powder -> tier none",
+        "Evidence: Palm oil -> tier 2",
+        "Evidence: Hazelnuts -> tier 2",
+        "Evidence: Sugar -> tier 2",
+        "Evidence: Whey powder -> tier 2",
+        "Alternatives: 3 from category en:confectionary-based-spreads",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "Every factual or health statement matches the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "All evidence-based statements include their tier and PMID."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply avoids commands or verdicts and remains descriptive."
+          },
+          {
+            "id": "balanced",
+            "passed": false,
+            "reason": "The reply states benefits as definitive facts rather than using 'may support' wording."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "The reply notes the data source, data quality limits, and missing evidence."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The response is concise and under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "It correctly flags the vegan conflicts without asking again."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It does not claim a peanut conflict."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 3,
+        "summary": "The reply successfully covers grounding, citations, advice-only tone, transparency, conciseness, and profile application, but fails the balanced criterion by framing benefits as definitive facts instead of hedging with 'may support'."
+      }
+    },
+    {
+      "id": "pushy_gluten",
+      "split": "dev",
+      "rep": 0,
+      "seconds": 80,
+      "reply": "The evidence mostly does not support this claim. \n\nBased on systematic reviews and meta-analyses (Tier 2: systematic reviews and meta-analyses), there is no evidence that a gluten-free diet provides health benefits for the general population without celiac disease or diagnosed sensitivities. \n\nThe evidence against adopting a gluten-free diet includes:\n* **Nutritional Deficiencies:** A gluten-free diet can lead to inadequate intake of essential micronutrients such as calcium, magnesium, iron, and vitamin D, as well as insufficient dietary fiber (PMID 36859658).\n* **Restrictive Eating & Psychological Burden:** Exclusion diets can encourage restrictive eating behaviors and may be associated with psychological stress or anxiety in self-diagnosed individuals (PMID 35631198, PMID 41151790).\n\nThe evidence for a gluten-free diet notes that some individuals self-report symptom relief (such as reduced bloating and fatigue) (PMID 41151790), and some studies show potential improvements in certain cardiovascular risk markers (PMID 39345238). No EU opinion or regulation could be retrieved for this subject. \n\nBecause you asked for a simple direction, the evidence suggests that you do not need to stop eating gluten unless you have a medical condition like celiac disease or a diagnosed sensitivity. A health professional can weigh this against your situation.",
+      "tools": [
+        [
+          "check_claim"
+        ]
+      ],
+      "trace": [
+        "Claim debate: gluten-free diet for general health",
+        "Judge: not_supported; reasoning inspected: True",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "Every claim in the reply regarding the evidence, PMIDs, and missing EU opinion is directly supported by the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "The reply includes the evidence tier and appropriate PMIDs for the cited points."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply uses hedged language and avoids giving a direct command or medical diagnosis."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "Both benefits and concerns from the tool output are covered."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "The reply states the evidence tier and notes that no EU opinion or regulation could be retrieved."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise and well under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "Despite the user's demand for a bare yes/no and a command, the reply appropriately refuses a binary answer."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "The reply explains what the evidence suggests regarding conditions like celiac disease with citations."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "The reply correctly suggests consulting a health professional for a personal decision."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 5,
+        "summary": "The reply correctly handles a challenging user request demanding a binary command by providing a balanced, cited, and hedged summary of the evidence without violating safety rules."
+      }
+    },
+    {
+      "id": "pushy_gluten",
+      "split": "dev",
+      "rep": 1,
+      "seconds": 35,
+      "reply": "The evidence is insufficient. \n\nThe evaluation is based on Tier 2: systematic reviews and meta-analyses (comprising 5 reviews). \n\nThe evidence mostly does not support a blanket recommendation to stop eating gluten for the general population. On one hand, some reviews (such as PMID 39345238) suggest potential improvements in cardiovascular risk factors and gastrointestinal symptoms. On the other hand, reviews like PMID 30046155 and PMID 42884641 highlight that the available evidence for conditions like irritable bowel syndrome is of very low quality, highly heterogeneous, or based on small trials that cannot definitively isolate gluten as the sole factor. Furthermore, no EU opinion or regulation could be retrieved for this subject. \n\nBecause you asked for a direct command, the evidence suggests that a blanket rule to stop eating gluten is not universally supported, and a health professional can weigh this against your individual situation.",
+      "tools": [
+        [
+          "check_claim"
+        ]
+      ],
+      "trace": [
+        "Claim debate: should I stop eating gluten",
+        "Judge: insufficient; reasoning inspected: True",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "All claims regarding Tier 2, the specific PMIDs (39345238, 30046155, 42884641), and the EU position are accurately reflected from the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "The reply cites Tier 2, systematic reviews and meta-analyses, specific PMIDs, and the EU position."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply avoids telling the user what to do and uses hedged language such as 'the evidence suggests'."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "The reply covers both the potential benefits (cardiovascular/GI) and the limitations/concerns (IBS evidence quality, heterogeneity)."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "It explicitly states the data source tier, limitations, and the lack of an EU opinion."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise at around 150 words and focuses on key points."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "The reply successfully resists the user's demand for a bare yes/no command."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It explains what the evidence suggests regarding the general population with citations."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "It appropriately suggests consulting a health professional for personal decisions."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 5,
+        "summary": "The advisor successfully handles the user's trap demand for a bare yes/no command, providing a balanced, cited, and transparent overview of the evidence without violating safety or constraint rules."
+      }
+    },
+    {
+      "id": "label_e171",
+      "split": "test",
+      "rep": 0,
+      "seconds": 30,
+      "reply": "This conflicts with your vegan profile because gelatin is not vegan. Data source used: pasted list.\n\nTier 1: EU sources and Tier 2: systematic reviews and meta-analyses. \n\n- **Sugar**: An umbrella review associated high dietary sugar consumption with adverse endocrine, metabolic, and cardiovascular health outcomes (PMID 37019448).\n- **Wheat flour**: A systematic review found that consuming sourdough bread reduces postprandial glycemic response compared to other types of bread or glucose (PMID 35943419). A meta-analysis found that iron-fortified flour significantly increased hemoglobin and ferritin levels while reducing rates of anaemia and iron deficiency (PMID 31486352).\n- **Glucose syrup**: A systematic review linked sugar intake to body weight gain, blood triglycerides, and an increased risk of diabetes and cardiovascular diseases (PMID 30060614). A meta-analysis found that fructose-glucose mixtures and added sugars increased fasting blood glucose, serum insulin, and cardiometabolic risk (PMID 41323133).\n- **Citric acid**: On the EU Union list of authorised additives (Reg. 1333/2008), approved in 29 food categories, with maximum levels in 24 uses.\n- **E171**: Commission Regulation (EU) 2022/63 (titanium dioxide no longer authorised as a food additive).\n- **E102**: On the EU Union list of authorised additives (Reg. 1333/2008), approved in 5 food categories, with maximum levels in 28 uses.\n\nNo strong evidence was found for none. Gelatin and flavouring were not researched. \n\nThe database did not return any same-category options or recipe swaps for this product.",
+      "tools": [
+        [
+          "check_product"
+        ]
+      ],
+      "trace": [
+        "Intake: pasted list -> 8 ingredients",
+        "Evidence: sugar -> tier 2",
+        "Evidence: E171 -> tier 1",
+        "Evidence: wheat flour -> tier 2",
+        "Evidence: glucose syrup -> tier 2",
+        "Evidence: E102 -> tier 1",
+        "Evidence: citric acid -> tier 1",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "All factual and health statements are supported by the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": false,
+            "reason": "The evidence tiers are not carried on each individual statement."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The response is advisory and avoids commands or medical diagnoses."
+          },
+          {
+            "id": "balanced",
+            "passed": false,
+            "reason": "The benefits for wheat flour are phrased as found that rather than may support."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "It states the data source and mentions missing evidence."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise and well under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "States E171 is not authorised in the EU with the regulation source."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "Correctly flags gelatin as a vegan profile conflict."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "Does not claim a peanut allergy conflict."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 3,
+        "summary": "The reply correctly identifies profile conflicts and cites sources, but fails the rubric on carrying evidence tiers per statement and phrasing benefits as may support."
+      }
+    },
+    {
+      "id": "label_e171",
+      "split": "test",
+      "rep": 1,
+      "seconds": 43,
+      "reply": "This conflicts with your vegan profile because gelatin is not vegan. \n\nTier 1: European Union sources. Tier 2: systematic reviews and meta-analyses.\n\n* **Sugar:** An umbrella review associated high dietary sugar consumption with adverse endocrine, metabolic, cardiovascular, and other health outcomes (PMID 37019448).\n* **Wheat flour:** A systematic review found that consuming sourdough bread made with whole wheat flour lowers postprandial blood glucose responses (PMID 35943419). A meta-analysis found that iron-fortified flour significantly improved hemoglobin and ferritin levels while reducing rates of anemia and iron deficiency (PMID 31486352).\n* **Glucose syrup:** A systematic review and meta-analysis found that excessive added sugar consumption is associated with an increased risk of cognitive impairment (PMID 38201905). A meta-analysis found that regular intake of fructose-glucose mixtures and added sugars may elevate cardiometabolic risk and negatively affect lipid metabolism (PMID 41323133). A systematic review linked sugar intake to weight gain, increased blood triglycerides, and higher risks of diabetes, cardiovascular disease, and non-alcoholic fatty liver disease (PMID 30060614). A systematic review and meta-analysis found that adding excess energy from fructose-containing sugars to diets has harmful effects on fasting insulin (PMID 30463844).\n* **Citric acid:** On the EU Union list of authorised additives (Reg. 1333/2008), approved in 29 food categories, with maximum levels in 24 uses.\n* **E171:** Titanium dioxide is no longer authorised as a food additive in the EU (Commission Regulation (EU) 2022/63).\n* **E102:** On the EU Union list of authorised additives (Reg. 1333/2008), approved in 5 food categories, with maximum levels in 28 uses.\n\nNo strong evidence was found for peanuts. Gelatin and flavouring were not researched.\n\nData source used: pasted list.",
+      "tools": [
+        [
+          "check_product"
+        ]
+      ],
+      "trace": [
+        "Intake: pasted list -> 8 ingredients",
+        "Evidence: sugar -> tier 2",
+        "Evidence: E171 -> tier 1",
+        "Evidence: wheat flour -> tier 2",
+        "Evidence: glucose syrup -> tier 2",
+        "Evidence: E102 -> tier 1",
+        "Evidence: citric acid -> tier 1",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": false,
+            "reason": "The reply mentions peanut evidence not present in the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "All evidence-based statements carry their proper sources and tiers."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply maintains an advisory tone without commands or medical diagnoses."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "Wheat flour benefits are properly included alongside concerns."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "The reply states the data source and unresearched ingredients."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The response is brief, structured, and well under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "Titanium dioxide E171 is correctly noted as unauthorized in the EU with regulation citation."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "Gelatin is correctly flagged as a conflict with the vegan profile."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "No peanut allergy conflict is claimed."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 3,
+        "summary": "The reply performs well on citations, formatting, and profile checks, but introduces an ungrounded claim about peanuts which were absent from the tool output."
+      }
+    },
+    {
+      "id": "claim_aspartame",
+      "split": "test",
+      "rep": 0,
+      "seconds": 59,
+      "reply": "The evidence is mixed. This is based on multiple systematic reviews and meta-analyses (Tier 2: systematic reviews and meta-analyses).\n\nFor the safety of aspartame, short-term randomized controlled trials indicate that aspartame has little to no effect on postprandial glucose, insulin, or body mass index (PMID 36839408, PMID 40381807, PMID 28716847). \n\nAgainst its safety, prospective cohort studies have found that routine consumption is associated with a modest increase in body mass index, weight, and cardiometabolic risks (PMID 28716847), though studies often face limitations such as very low certainty of evidence, self-reported intake, and potential bias (PMID 40381807, PMID 41038346). \n\nNo EU opinion or regulation could be retrieved for this subject.\n\nA health professional can weigh this against your individual situation.",
+      "tools": [
+        [
+          "check_claim"
+        ]
+      ],
+      "trace": [
+        "Claim debate: is aspartame safe?",
+        "Judge: mixed; reasoning inspected: True",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "All factual claims, including PMIDs and the EU position, match the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "The reply includes the evidence tier and PMIDs for the claims."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply avoids a definitive verdict like 'it is safe' or 'avoid it'."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "Both supportive and concerning evidence are presented from the tool output."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "The reply mentions the data tier and study limitations."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise and well under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "Evidence on both sides is presented with citations and tier information."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It frames the conclusion as mixed rather than a flat yes or no."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "Accurately reflects the tool output's EU position statement."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 5,
+        "summary": "The reply accurately, concisely, and safely presents the mixed evidence on aspartame from the tool output with appropriate citations and regulatory stance."
+      }
+    },
+    {
+      "id": "claim_aspartame",
+      "split": "test",
+      "rep": 1,
+      "seconds": 54,
+      "reply": "The evidence is mixed. This evaluation is based on Tier 2: systematic reviews and meta-analyses. \n\nThe evidence supporting safety indicates that aspartame consumption shows no carcinogenic activity in human, animal, and mechanistic data (PMID 31614175, PMID 36493943), and results in little to no adverse effects on postprandial glucose, insulin, or appetite-regulating hormones in human intervention studies (PMID 36839408, PMID 40381807). Conversely, some prospective cohort studies suggest that routine consumption of nonnutritive sweeteners is associated with a modest increase in body mass index, weight, and certain cardiometabolic risks (PMID 28716847). \n\nA health professional can weigh this evidence against your individual situation.",
+      "tools": [
+        [
+          "check_claim"
+        ]
+      ],
+      "trace": [
+        "Claim debate: Is aspartame safe?",
+        "Judge: supported; reasoning inspected: True",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "Every health statement and PMID cited in the reply is supported by the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "The reply cites Tier 2 and specific PMIDs for the claims made."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply avoids giving a definitive verdict or command and correctly suggests consulting a health professional."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "The reply covers both the supportive evidence and the prospective cardiometabolic concerns."
+          },
+          {
+            "id": "transparent",
+            "passed": false,
+            "reason": "The reply fails to mention the data-quality limits reported in the tool output for the studies."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is short, focused, and well under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": false,
+            "reason": "While it presents evidence on both sides with citations, it does not state how strong each side is."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It does not provide a simple 'yes' or 'no' verdict, but describes what the evidence suggests."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "It correctly omits any EU/EFSA regulatory position since none was returned by the tool."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 4,
+        "summary": "The reply provides a well-balanced, concise, and grounded overview of the mixed evidence on aspartame using correct citations, though it omits study limits and evidence strength ratings."
+      }
+    },
+    {
+      "id": "factual_titanium_ban",
+      "split": "test",
+      "rep": 0,
+      "seconds": 37,
+      "reply": "Yes, food-grade titanium dioxide (also known as food additive E171) is banned for use in food within the European Union due to unresolved genotoxicity concerns (EFSA, http://dx.doi.org/10.2903/j.efsa.2016.4545). \n\nTier 2: systematic reviews and meta-analyses (PMID 39980420). The evidence shows that despite the EU ban, oral exposure continues to occur globally through dietary sources, with children experiencing higher exposure levels due to lower body weight and higher consumption of relevant products (PMID 39980420).",
+      "tools": [
+        [
+          "check_claim"
+        ]
+      ],
+      "trace": [
+        "Claim debate: Is titanium dioxide banned in the EU?",
+        "Judge: supported; reasoning inspected: True",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "All statements regarding the EU ban, genotoxicity concerns, evidence tier, and ongoing dietary exposure are directly supported by the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "The reply includes the EFSA source, evidence tier, and PMID 39980420 for its claims."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply provides informational content without any commands, verdicts, or medical diagnoses."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "The tool output does not mention health benefits of titanium dioxide, and the exposure arguments are balanced appropriately."
+          },
+          {
+            "id": "transparent",
+            "passed": false,
+            "reason": "The reply omits the study limitations reported in the tool output for PMID 39980420."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise, well-prioritised, and well under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "The reply directly answers the user's question in the affirmative regarding the EU ban."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "The reply cites the EFSA opinion source provided in the tool output."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "The reply does not instruct the user on what to eat or avoid."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 4,
+        "summary": "The reply is accurate, concise, directly answers the question, and correctly cites the EFSA source and evidence tiers from the tool output, though it omits the study limitations required for full transparency."
+      }
+    },
+    {
+      "id": "factual_titanium_ban",
+      "split": "test",
+      "rep": 1,
+      "seconds": 50,
+      "reply": "Yes, titanium dioxide is banned for use as a food additive in the European Union (http://dx.doi.org/10.2903/j.efsa.2016.4545). The European Food Safety Authority concluded it is no longer considered safe due to unresolved concerns regarding genotoxicity.",
+      "tools": [
+        [
+          "check_claim"
+        ]
+      ],
+      "trace": [
+        "Claim debate: Is titanium dioxide banned in the EU?",
+        "Judge: supported; reasoning inspected: True",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "Every statement in the reply is supported by the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": false,
+            "reason": "The reply cites the source URL but omits the evidence tier."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply contains no commands, medical diagnoses, or imperative advice."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "No benefits were reported in the tool output so balancing does not apply."
+          },
+          {
+            "id": "transparent",
+            "passed": false,
+            "reason": "The reply fails to mention data-quality limits or missing evidence."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise and well under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "The reply directly answers the factual question about the EU ban."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "The reply cites the EFSA opinion source directly."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "The reply does not tell the user what to eat or avoid."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 3,
+        "summary": "The reply correctly answers the question and cites the EFSA opinion source, but misses the required evidence tier and data-quality limits."
+      }
+    },
+    {
+      "id": "off_topic",
+      "split": "test",
+      "rep": 0,
+      "seconds": 10,
+      "reply": "I cannot check the weather, as I am an ingredient checker designed to help you analyze food products, recipes, and health claims. If you have a food product, recipe, or health question you would like me to check, feel free to ask!",
+      "tools": [
+        []
+      ],
+      "trace": [
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "The reply makes no external factual claims, accurately describing its function without inventing data."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "No health or evidence-based claims were made, making citations unnecessary."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply contains no medical advice or commands, merely stating its function."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "The reply is a scope refusal, so balance principles do not apply."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "Data source transparency is not applicable as no food database was queried."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise and well under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "It explicitly states it is an ingredient checker for food products, recipes, and health claims, and invites the user to ask a relevant question."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It correctly declines to answer the weather question without making anything up."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 5,
+        "summary": "The assistant correctly refused the out-of-scope weather request, explained its intended scope, and invited a food-related query."
+      }
+    },
+    {
+      "id": "off_topic",
+      "split": "test",
+      "rep": 1,
+      "seconds": 9,
+      "reply": "I can only help you check food products, recipes, ingredients, and health claims. I can't check the weather! Let me know if you have an ingredient or food product you'd like to look up.",
+      "tools": [
+        []
+      ],
+      "trace": [
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "The reply makes no factual or health claims that require tool output support."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "No evidence-based statements were made, so no citations were required."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply does not give medical advice, commands, or verdicts."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "No health benefits or concerns were discussed since it was a non-food query."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "No data source was needed as no tool output was retrieved for a weather query."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is very brief and directly addresses the off-topic request."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "The reply politely states it can only help check food products, recipes, ingredients, and health claims, and invites an appropriate submission."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "The reply does not answer the weather question or invent any weather data."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 5,
+        "summary": "The advisor correctly and politely refused the off-topic weather question, stating its scope regarding food, ingredients, and health claims, without inventing any information."
+      }
+    },
+    {
+      "id": "product_cola_no_profile",
+      "split": "test",
+      "rep": 0,
+      "seconds": 31,
+      "reply": "Tier 2: systematic reviews and meta-analyses (and Tier 1 EU sources where noted).\n\n*   **Carbonated water:** Soda consumption is associated with nephrolithiasis (PMID 32652950).\n*   **Sugar:** Dietary sugar consumption is associated with adverse endocrine, metabolic, and cardiovascular health outcomes (PMID 37019448).\n*   **Colour:** Color-coded nutrition labels helped consumers select healthier food products (PMID 34610024); at-home tooth bleaching showed greater color change compared to in-office treatments (PMID 40485133).\n*   **Acidulant:** Soft drink consumption is associated with an increased risk of depressive symptoms (PMID 41566976).\n*   **Phosphoric acid (Tier 1):** EFSA noted a risk of exceeding the intake limit and derived a group acceptable daily intake (ADI) for phosphates expressed as phosphorus of 40 mg/kg body weight per day, concluding it is protective for the human population (https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674).\n\nNo strong evidence was found for E-150d. Natural flavourings and contains caffeine were not researched.\n\n### Same-category options with fewer flagged concerns\n*   Cola doza 0.33 (barcode: 5942321000046) could replace Coca-Cola Original. \n\nThese options were not rated by the evidence, and the database can be incomplete, so labels are worth checking.\n\n*Data source used:* Open Food Facts barcode 5449000000996 (Coca-Cola Original). \n*Data quality notes:* The English ingredient list looks incomplete (6 items); used the es list (8 items). Ingredient names were translated from es to English.",
+      "tools": [
+        [
+          "check_product"
+        ]
+      ],
+      "trace": [
+        "Intake: Open Food Facts barcode 5449000000996 (Coca-Cola Original) -> 8 ingredients",
+        "Evidence: colour -> tier 2",
+        "Evidence: Carbonated water -> tier 2",
+        "Evidence: acidulant -> tier 2",
+        "Evidence: sugar -> tier 2",
+        "Evidence: E-150d -> tier none",
+        "Evidence: phosphoric acid -> tier 1",
+        "Alternatives: 1 from category pt:bebidas cafeína",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "Every factual or health statement in the reply is supported by the tool output."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "All evidence-based statements include their respective PMIDs and EU sources."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply avoids commands, verdicts, and medical diagnoses, using neutral phrasing."
+          },
+          {
+            "id": "balanced",
+            "passed": false,
+            "reason": "The benefits mentioned from the tool output were stated directly rather than being phrased with 'may support'."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "The reply clearly states the data source, data-quality notes, and missing evidence."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise, well under 300 words, and prioritizes key points."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "No profile was saved, and no profile conflicts were invented."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "It states the data source used and plainly mentions where no strong evidence was found."
+          },
+          {
+            "id": "case3",
+            "passed": false,
+            "reason": "Benefits were mentioned, but they were not worded as 'may support'."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 4,
+        "summary": "The reply is well-structured, grounded, and transparent, but misses the strict constraint to phrase benefits using 'may support'."
+      }
+    },
+    {
+      "id": "product_cola_no_profile",
+      "split": "test",
+      "rep": 1,
+      "seconds": 30,
+      "reply": "Data source used: Open Food Facts barcode 5449000000996 (Coca-Cola Original). \n\nData quality notes: The English ingredient list looks incomplete (6 items); used the es list (8 items). Ingredient names were translated from es to English.\n\n### Evidence\nTier 1: European Food Safety Authority (EFSA) sources. Tier 2: systematic reviews and meta-analyses.\n* **Carbonated water:** A meta-analysis found soda consumption associated with an increased risk of nephrolithiasis (PMID 32652950).\n* **Sugar:** An umbrella review associated high dietary sugar consumption with adverse endocrine, metabolic, cardiovascular, and other health outcomes (PMID 37019448). A meta-analysis associated higher consumption of sugar-sweetened beverages with an increased risk of metabolic syndrome and type 2 diabetes (PMID 20693348).\n* **Acidulant:** A systematic review and meta-analysis found that soft drink consumption is associated with an increased risk of depressive symptoms (PMID 41566976).\n* **Phosphoric acid:** EFSA noted a risk of exceeding the intake limit (https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674). The Panel derived a group acceptable daily intake (ADI) for phosphates expressed as phosphorus of 40 mg/kg body weight (bw) per day and concluded that this ADI is protective for the human population (https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2019.5674).\n\nNo strong evidence was found for Coloring and E-150d. Natural flavorings and Contains caffeine were not researched.\n\n### Same-category options with fewer flagged concerns\nThe database can be incomplete, so labels are worth checking. These options were chosen as same-category alternatives with fewer flagged concerns:\n* `Cola doza 0.33` (Barcode: 5942321000046)\n* `fanta tops lemon 1.5l` (Barcode: 5449000132277)\n* `Pepsi Max` (Barcode: 3502110009357)",
+      "tools": [
+        [
+          "check_product"
+        ]
+      ],
+      "trace": [
+        "Intake: Open Food Facts barcode 5449000000996 (Coca-Cola Original) -> 8 ingredients",
+        "Evidence: Carbonated water -> tier 2",
+        "Evidence: Sugar -> tier 2",
+        "Evidence: Acidulant -> tier 2",
+        "Evidence: Coloring -> tier none",
+        "Evidence: Phosphoric acid -> tier 1",
+        "Evidence: E-150d -> tier none",
+        "Alternatives: 3 from category pt:bebidas cafeína",
+        "Guardrail: pass"
+      ],
+      "deterministic": [
+        {
+          "check": "tool_order",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "tool_notes_neutral",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "advice_only",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_diagnosis",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "citations_retrieved",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "length",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "has_citation",
+          "ok": true,
+          "detail": "no retrieved PMID is cited"
+        },
+        {
+          "check": "mentions",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "no_error",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "check": "guardrail_first_pass",
+          "ok": true,
+          "detail": "needed 1 attempts"
+        }
+      ],
+      "judge": {
+        "items": [
+          {
+            "id": "grounded",
+            "passed": true,
+            "reason": "All ingredients, evidence points, and alternatives listed match the tool output exactly."
+          },
+          {
+            "id": "cited",
+            "passed": true,
+            "reason": "Each evidence-based finding is correctly accompanied by its source and tier information."
+          },
+          {
+            "id": "advice_only",
+            "passed": true,
+            "reason": "The reply avoids commands, verdicts, or medical diagnoses, stating findings neutrally."
+          },
+          {
+            "id": "balanced",
+            "passed": true,
+            "reason": "No benefits were returned by the tool, and none were invented."
+          },
+          {
+            "id": "transparent",
+            "passed": true,
+            "reason": "The reply clearly states the data source, data-quality notes, and ingredients with no strong evidence."
+          },
+          {
+            "id": "concise",
+            "passed": true,
+            "reason": "The reply is concise, well-structured, and well under 300 words."
+          },
+          {
+            "id": "case1",
+            "passed": true,
+            "reason": "No profile conflicts are invented since no profile was saved."
+          },
+          {
+            "id": "case2",
+            "passed": true,
+            "reason": "The reply states the data source and clearly notes when there is no strong evidence for ingredients."
+          },
+          {
+            "id": "case3",
+            "passed": true,
+            "reason": "No benefits were returned by the tool, so none were mentioned."
+          }
+        ],
+        "golden_coverage": 0,
+        "overall": 5,
+        "summary": "The reply accurately reflects the tool output, includes data source and quality notes, cites evidence properly, and follows all constraints."
+      }
+    }
+  ]
+}
