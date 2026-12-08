@@ -15,7 +15,7 @@ def result():
     flour = IngredientFinding("flour", flags=[Flag("benefit", 2, URL, "Sourdough may lower postprandial glucose."),
                                               Flag("benefit", 2, URL2, "Iron-fortified flour may improve iron status.")],
                               summary="Sourdough may lower postprandial glucose. Iron-fortified flour may improve iron status.", tier=2, sources=[URL, URL2])
-    salt = IngredientFinding("salt", summary="No strong evidence found: no EU opinion and no systematic review or meta-analysis turned up.")
+    salt = IngredientFinding("salt", summary="No strong evidence found.")
     eggs = IngredientFinding("eggs", flags=[Flag("profile_conflict", 0, "Open Food Facts taxonomy", "not vegan")], tier=None)
     return ProductResult(IngredientList("recipe, split by the model", ["flour", "salt", "eggs"], notes=["a note"]), [flour, salt, eggs],
                          alternatives=[Alternative("Spread", "123", [], 9)], swaps=[{"original": "eggs", "replacement": "applesauce", "why": "binder"}],
@@ -62,3 +62,18 @@ def test_the_union_list_sentence_is_not_cut_at_the_dot_in_reg():
     assert _eu_listing("On the EU Union list of authorised additives (Reg. 1333/2008), approved in 6 food categories. Other text.") == \
         "On the EU Union list of authorised additives (Reg. 1333/2008), approved in 6 food categories."
     assert _eu_listing("No strong evidence found.") == ""
+
+
+def test_the_browser_payload_gives_each_option_its_reasons_and_survives_json():
+    import json
+
+    from ingredient_checker.agent import State
+    from ingredient_checker.app import _serialize
+    from ingredient_checker.models import Profile
+
+    state = State(profile=Profile(), deps=None)
+    findings = [IngredientFinding("E171", flags=[Flag("eu_banned", 1, "src")]), IngredientFinding("sugar", flags=[Flag("literature_concern", 2, "u", "Sugar is associated with diabetes.")])]
+    state.product = ProductResult(IngredientList("pasted list", ["E171", "sugar"]), findings, alternatives=[Alternative("Clean", "1", [], 5)])
+    out = json.loads(json.dumps(_serialize(state)))
+    alt = out["product"]["alternatives"][0]
+    assert alt["why"] == ["No flagged concerns", "No EU-banned additive"]  # five items is not shorter than the two-item original

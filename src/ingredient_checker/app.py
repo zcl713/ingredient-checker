@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from ingredient_checker.alternatives import why_better
 from ingredient_checker.agent import RecordRun, State, build_agent, debate_eu_position
 from ingredient_checker.guardrail import canonical_links, check_reply, run_guarded
 from ingredient_checker.health_claims import HealthClaims
@@ -58,7 +59,8 @@ def _serialize(state: State) -> dict:
             "name": p.ingredients.product_name, "source": p.ingredients.source, "notes": p.ingredients.notes,
             "findings": [{"ingredient": f.label_name, "matched_as": f.name, "flags": _flags(f.flags), "summary": f.summary,
                           "tier": f.tier, "sources": f.sources} for f in p.findings],
-            "alternatives": [{"name": a.name, "barcode": a.code, "flags": _flags(a.flags), "ingredient_count": a.ingredient_count} for a in p.alternatives],
+            "alternatives": [{"name": a.name, "barcode": a.code, "flags": _flags(a.flags), "ingredient_count": a.ingredient_count,
+                              "why": why_better([fl for f in p.findings for fl in f.flags], len(p.ingredients.label_names), a)} for a in p.alternatives],
             "swaps": p.swaps, "not_researched": p.unresearched,
         }
     d = state.debate

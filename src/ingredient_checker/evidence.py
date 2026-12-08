@@ -76,13 +76,13 @@ def _from_opinion(finding: IngredientFinding, ingredient: Ingredient, opinions: 
 def _from_literature(finding: IngredientFinding, term: str, reviews: ReviewSource, llm: LLM) -> IngredientFinding:
     papers = reviews.search(f"{term} AND (systematic[sb] OR meta-analysis[pt])", 5)
     if not papers:
-        return replace(finding, summary=_join(finding.summary, "No strong evidence found: no EU opinion and no systematic review or meta-analysis turned up."))
+        return replace(finding, summary=_join(finding.summary, "No strong evidence found."))
     listing = "\n\n".join(f"PMID {p.pmid}: {p.title}\n{p.abstract}" for p in papers)
     reading = llm.structured(_LIT_SYSTEM, f"Ingredient: {term}\n\n{listing}", LiteratureReading)
     known = {p.pmid for p in papers}
     items = [i for i in reading.items if i.pmid in known and i.direction in ("concern", "benefit")]
     if not items:
-        return replace(finding, summary=_join(finding.summary, "No strong evidence found: the reviews retrieved did not bear on health effects."))
+        return replace(finding, summary=_join(finding.summary, "No strong evidence found."))
     flags = list(finding.flags)
     sources = list(finding.sources)
     for item in items:

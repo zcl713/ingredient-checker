@@ -62,3 +62,24 @@ def suggest(original: IngredientList, profile: Profile, off: CategorySource, mat
         if len(candidates) >= 8:
             break
     return [Alternative(c.name, c.code, list(c.flags), info[c.code]) for c in rank(candidates)[:n]]
+
+
+def why_better(original_flags: list[Flag], original_count: int, alt: Alternative) -> list[str]:
+    """Up to three short reasons an option ranks above the checked product, each read straight off the flags and counts."""
+    risks = lambda flags: [f for f in flags if f.kind != "benefit"]
+    before, after = risks(original_flags), risks(alt.flags)
+    reasons = []
+    if not after:
+        reasons.append("No flagged concerns")
+    elif len(after) < len(before):
+        reasons.append(f"Fewer flagged concerns ({len(after)} vs {len(before)})")
+    claim = next((f.note.split(" (EU-authorised")[0] for f in alt.flags if f.kind == "benefit" and f.note), None)
+    if claim:
+        reasons.append(f"EU-authorised claim: {claim}"[:110])
+    if any(f.kind == "eu_banned" for f in original_flags) and not any(f.kind == "eu_banned" for f in alt.flags):
+        reasons.append("No EU-banned additive")
+    if any(f.kind == "profile_conflict" for f in original_flags) and not any(f.kind == "profile_conflict" for f in alt.flags):
+        reasons.append("No conflict with your profile")
+    if 0 < alt.ingredient_count < original_count:
+        reasons.append(f"Shorter ingredient list ({alt.ingredient_count} vs {original_count})")
+    return reasons[:3] or ["Same category; not shown to be better on the checked flags"]

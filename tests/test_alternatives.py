@@ -44,3 +44,21 @@ def test_other_variants_of_the_same_product_are_not_offered_as_alternatives():
     names = [a.name for a in out]
     assert "Pepsi" in names and "Nutella Biscuits" in names
     assert not any("coca" in n.lower() for n in names)  # same brand and product line as the one being checked
+
+
+def test_why_better_gives_short_reasons_taken_only_from_the_data():
+    from ingredient_checker.alternatives import Alternative, why_better
+    from ingredient_checker.models import Flag
+
+    original = [Flag("eu_banned", 1, "src"), Flag("profile_conflict", 0, "src", "not vegan"), Flag("literature_concern", 2, "u", "Sugar is associated with diabetes.")]
+    clean = Alternative("Clean", "1", [], 6)
+    assert why_better(original, 12, clean) == ["No flagged concerns", "No EU-banned additive", "No conflict with your profile"]
+
+    better = Alternative("Fortified", "2", [Flag("literature_concern", 2, "u", "x"), Flag("benefit", 1, "u", "Vitamin D contributes to the normal function of the immune system (EU-authorised claim; applies only to foods that meet its conditions of use)")], 9)
+    reasons = why_better(original + [Flag("eu_concern", 1, "s")], 12, better)
+    assert reasons[0] == "Fewer flagged concerns (1 vs 4)"
+    assert any(r.startswith("EU-authorised claim: Vitamin D contributes to the normal function of the immune system") for r in reasons)
+    assert len(reasons) <= 3
+
+    assert why_better([], 5, Alternative("Same", "3", [], 5)) == ["No flagged concerns"]
+    assert why_better([Flag("eu_concern", 1, "s")], 5, Alternative("Worse", "4", [Flag("eu_concern", 1, "s")], 5)) == ["Same category; not shown to be better on the checked flags"]
