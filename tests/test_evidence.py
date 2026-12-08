@@ -106,3 +106,17 @@ def test_an_opinion_adds_to_the_listing_instead_of_replacing_it():
     reading = OpinionReading(stance="no_concern", quote="could not be ruled out", summary="EFSA saw no concern.")
     out = find_evidence(finding, ingredient, Opinions(Opinion(DOI, "t", OPINION_TEXT)), NoReviews(), FakeLLM(reading))
     assert out.summary == "On the EU Union list. EFSA saw no concern."
+
+
+def test_the_model_takeaway_is_kept_on_the_finding():
+    lit = LiteratureReading(items=[LiteratureItem(pmid="5", direction="benefit", summary="May support dental health.")], takeaway=" May help prevent dental caries. ")
+    out = find_evidence(IngredientFinding("xylitol"), None, Opinions(), Reviews([Paper("5", "t", "abstract")]), FakeLLM(lit))
+    assert out.takeaway == "May help prevent dental caries."
+
+
+def test_study_design_and_population_travel_with_each_flag():
+    lit = LiteratureReading(items=[LiteratureItem(pmid="5", direction="benefit", summary="Fewer cavities.", design=" Meta-analysis ", population="Children and adolescents ")])
+    out = find_evidence(IngredientFinding("xylitol"), None, Opinions(), Reviews([Paper("5", "t", "abstract")]), FakeLLM(lit))
+    assert (out.flags[0].design, out.flags[0].population) == ("Meta-analysis", "Children and adolescents")
+    plain = LiteratureReading(items=[LiteratureItem(pmid="5", direction="concern", summary="Linked to risk.")])
+    assert find_evidence(IngredientFinding("x"), None, Opinions(), Reviews([Paper("5", "t", "a")]), FakeLLM(plain)).flags[0].population == ""

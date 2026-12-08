@@ -76,4 +76,7 @@ def test_the_browser_payload_gives_each_option_its_reasons_and_survives_json():
     state.product = ProductResult(IngredientList("pasted list", ["E171", "sugar"]), findings, alternatives=[Alternative("Clean", "1", [], 5)])
     out = json.loads(json.dumps(_serialize(state)))
     alt = out["product"]["alternatives"][0]
+    assert alt["unresearched"] == []
+    flag = out["product"]["findings"][1]["flags"][0]
+    assert flag["design"] == "" and flag["population"] == ""
     assert alt["why"] == ["No flagged concerns", "No EU-banned additive"]  # five items is not shorter than the two-item original

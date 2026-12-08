@@ -38,6 +38,10 @@ def valid_barcode(text: str) -> bool:
 _STOP = re.compile(r"\b(may contain|contains traces|traces of|peut contenir|traces d'|kann spuren)\b.*$", re.IGNORECASE | re.DOTALL)
 _CLAIM = re.compile(r"^(sans|without|free from|gluten[- ]free|vegan|vegetarian|sin|ohne)\b", re.IGNORECASE)  # label claims, not ingredients
 _PREFIX = re.compile(r"^\s*(ingredients?|ingrédients?|zutaten|ingredientes)\s*:\s*", re.IGNORECASE)
+_CONTAINS = re.compile(r"^(?:contains|contient|contiene|enth[äa]lt)\s*:?\s+(?=\S)", re.IGNORECASE)  # "Contains caffeine" is the ingredient caffeine
+LANGUAGES = {"en": "English", "fr": "French", "es": "Spanish", "de": "German", "it": "Italian", "nl": "Dutch", "pt": "Portuguese", "pl": "Polish",
+             "sv": "Swedish", "da": "Danish", "fi": "Finnish", "nb": "Norwegian", "no": "Norwegian", "cs": "Czech", "ro": "Romanian", "el": "Greek",
+             "hu": "Hungarian", "tr": "Turkish", "ca": "Catalan", "ru": "Russian", "ar": "Arabic", "ja": "Japanese", "zh": "Chinese"}
 
 
 # "colour: caramel E150d" and "acidity regulator (E330)" name a function, not an ingredient; the substance after it is the ingredient.
@@ -46,7 +50,7 @@ _CLASS = (r"colou?rs?|colou?rings?|acids?|acidity regulators?|emulsifiers?|sweet
 _CLASS_PREFIX = re.compile(rf"^(?:{_CLASS})\s*:\s*", re.IGNORECASE)
 # Alone, these are only headers ("colour (caramel)"). "flavouring" and "sweetener" can be real ingredients, so they stay.
 _CLASS_ONLY = re.compile(r"^(?:colou?rs?|colou?rings?|acids?|acidity regulators?|emulsifiers?|preservatives?|antioxidants?|stabili[sz]ers?|"
-                         r"thickeners?|raising agents?|gelling agents?|humectants?|firming agents?)$", re.IGNORECASE)
+                         r"thickeners?|raising agents?|gelling agents?|humectants?|firming agents?|acidulants?)$", re.IGNORECASE)
 
 
 def split_ingredients(text: str) -> list[str]:
@@ -54,7 +58,7 @@ def split_ingredients(text: str) -> list[str]:
     text = _STOP.sub("", text)
     text = re.sub(r"\d+(?:[.,]\d+)?\s*%", "", text)  # percentages, including decimal commas
     text = re.sub(r"[()\[\]{}]", ",", text)           # nested lists become flat items
-    parts = (_CLASS_PREFIX.sub("", p.strip(" .;:\n\t")) for p in re.split(r"[,;]|\.\s", text))  # a full stop ends an item too
+    parts = (_CONTAINS.sub("", _CLASS_PREFIX.sub("", p.strip(" .;:\n\t"))) for p in re.split(r"[,;]|\.\s", text))  # a full stop ends an item too
     return [p for p in parts if p and not _CLAIM.match(p) and not _CLASS_ONLY.match(p)]
 
 
@@ -70,7 +74,7 @@ def _best_text(product: dict) -> tuple[str, str, list[str]]:
     english = texts.get("en", "")
     best_lang = max(texts, key=lambda k: len(split_ingredients(texts[k])))
     if best_lang != "en" and len(split_ingredients(texts[best_lang])) > len(split_ingredients(english)):
-        notes.append(f"The English ingredient list looks incomplete ({len(split_ingredients(english))} items); used the {best_lang} list ({len(split_ingredients(texts[best_lang]))} items).")
+        notes.append(f"The English ingredient list looks incomplete ({len(split_ingredients(english))} items); used the {LANGUAGES.get(best_lang, best_lang)} list ({len(split_ingredients(texts[best_lang]))} items).")
     else:
         best_lang = "en" if english else best_lang
     return texts[best_lang], best_lang, notes
@@ -89,8 +93,8 @@ def _from_product(product: dict, source: str, translate=None) -> IngredientList:
     text, lang, notes = _best_text(product)
     names = split_ingredients(text)
     if lang != "en" and translate and names:
-        names = translate(names)
-        notes = notes + [f"Ingredient names were translated from {lang} to English."]
+        names = [n for n in translate(names) if not _CLASS_ONLY.match(n)]  # a translated header such as 'Colour' is not an ingredient
+        notes = notes + [f"Ingredient names were translated from {LANGUAGES.get(lang, lang)} to English."]
     return IngredientList(
         source=source,
         label_names=names,
@@ -128,7 +132,7 @@ def resolve(text: str | None, *, off: OpenFoodFactsLike, llm: LLM, image: bytes 
     """Resolve a barcode, product name, pasted list, recipe, or photo into an IngredientList."""
     if image is not None:
         reading = llm.structured(
-            "Read this food or cosmetic product photo. Return the barcode digits if a barcode is visible, "
+            "Read this food or drink product photo. Return the barcode digits if a barcode is visible, "
             "the ingredient list text if a label is visible, and the product name and brand if you can see them. "
             "Use null for anything you cannot read. Never guess digits.",
             "What does this photo show?", LabelReading, image=image)

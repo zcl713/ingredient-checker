@@ -54,10 +54,13 @@ class LiteratureItem(BaseModel):
     pmid: str
     direction: str  # concern | benefit | neutral
     summary: str
+    design: str = ""      # meta-analysis, systematic review, umbrella review
+    population: str = ""  # who was studied, only when the review is limited to a group
 
 
 class LiteratureReading(BaseModel):
     items: list[LiteratureItem]
+    takeaway: str = ""  # one short sentence summing up the items for the ingredient
 
 
 class Swap(BaseModel):

@@ -4,11 +4,36 @@ from ingredient_checker.allergens import (
 )
 from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.matching import Matcher
-from ingredient_checker.models import Flag, IngredientFinding, IngredientList, Profile
+from ingredient_checker.models import Flag, IngredientFinding, IngredientList, Profile, unique_flags
 
 # Regulatory facts the OFF taxonomy does not carry.
 EU_BANNED = {"en:e171": "Commission Regulation (EU) 2022/63 (titanium dioxide no longer authorised as a food additive)"}
 OFF_SOURCE = "Open Food Facts additives taxonomy"
+
+
+_EFSA_CAFFEINE = "https://efsa.europa.eu/en/efsajournal/pub/4102"
+_EFSA_VITAMIN_A = "https://pmc.ncbi.nlm.nih.gov/articles/PMC11154838/"
+_ECDC_LISTERIA = "https://www.ecdc.europa.eu/en/listeriosis/facts"
+_WHO_ALCOHOL = "https://www.epicentro.iss.it/alcol_fetale/pdf/WHO-EURO-2026-10632-50404-83131-eng.pdf"
+CAFFEINE = ["caffeine", "coffee", "guarana", "matcha", "tea", "yerba mate", "kola nut", "cola nut"]
+ALCOHOL = ["alcohol", "ethanol", "wine", "beer", "rum", "brandy", "whisky", "whiskey", "vodka", "liqueur", "sake", "cider"]
+VITAMIN_A = ["liver", "retinol", "retinyl", "vitamin a"]
+RAW_MILK = ["unpasteurised", "unpasteurized", "raw milk"]
+
+
+def _pregnancy_flags(label: str) -> list[Flag]:
+    """Only what an ingredient list can show, each tied to the EU body (or WHO for alcohol) that says it."""
+    flags = []
+    if hit := contains(label, CAFFEINE):
+        flags.append(Flag("profile_conflict", 1, _EFSA_CAFFEINE, f"Caffeine source ({hit}). EFSA found that caffeine intakes up to 200 mg a day from all sources raise no safety concern for pregnant women."))
+    if hit := contains(label, VITAMIN_A):
+        extra = " and advises women who are pregnant to avoid liver products" if hit == "liver" else ""
+        flags.append(Flag("profile_conflict", 1, _EFSA_VITAMIN_A, f"Preformed vitamin A source ({hit}). EFSA's 2024 opinion sets an upper intake level of 3000 µg a day for pregnant women{extra}."))
+    if hit := contains(label, RAW_MILK):
+        flags.append(Flag("profile_conflict", 1, _ECDC_LISTERIA, "Made with unpasteurised milk. ECDC lists unpasteurised milk among the foods linked to listeria infection, which can harm the foetus in pregnancy."))
+    if (hit := contains(label, ALCOHOL)) and "vinegar" not in label.casefold():
+        flags.append(Flag("profile_conflict", 0, _WHO_ALCOHOL, f"Alcohol source ({hit}). WHO Europe states there is no known safe amount of alcohol in pregnancy."))
+    return flags
 
 
 def _profile_flags(label: str, additive_id: str | None, props: dict, profile: Profile) -> list[Flag]:
@@ -26,6 +51,8 @@ def _profile_flags(label: str, additive_id: str | None, props: dict, profile: Pr
     if profile.seed_oil_free and contains(label, SEED_OILS):
         note = "unspecified vegetable oil, may be a seed oil" if "vegetable" in label.casefold() or "végétale" in label.casefold() else "seed oil"
         flags.append(Flag("profile_conflict", 0, "Profile: seed-oil-free", note))
+    if profile.pregnant:
+        flags += _pregnancy_flags(label)
     return flags
 
 
@@ -64,7 +91,7 @@ def flag_ingredients(ilist: IngredientList, profile: Profile, matcher: Matcher, 
         props = ingredient.props if ingredient else {}
         listing, sources = _union_list(props)
         benefit_flags, benefit_text = _benefits(label, claims)
-        flags = _eu_flags(aid, props) + _profile_flags(label, aid, props, profile) + benefit_flags
+        flags = unique_flags(_eu_flags(aid, props) + _profile_flags(label, aid, props, profile) + benefit_flags)
         summary = " ".join(t for t in (listing, benefit_text) if t)
         sources = sources + [f.source for f in benefit_flags]
         tier = 1 if (listing or benefit_flags) else None

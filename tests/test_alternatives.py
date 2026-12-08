@@ -62,3 +62,9 @@ def test_why_better_gives_short_reasons_taken_only_from_the_data():
 
     assert why_better([], 5, Alternative("Same", "3", [], 5)) == ["No flagged concerns"]
     assert why_better([Flag("eu_concern", 1, "s")], 5, Alternative("Worse", "4", [Flag("eu_concern", 1, "s")], 5)) == ["Same category; not shown to be better on the checked flags"]
+
+
+def test_a_flag_that_two_ingredients_share_is_listed_once_on_an_option():
+    items = [product("2", "has E171", "sugar, E171, titanium dioxide")]
+    out = suggest(IngredientList("t", ["sugar"], category_tags=["en:spreads"]), Profile(), FakeOFF(items), MATCHER)
+    assert [f.kind for f in out[0].flags] == ["eu_banned"]

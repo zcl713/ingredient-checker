@@ -10,7 +10,7 @@ from ingredient_checker.analysis import flag_ingredients
 from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.intake import _from_product
 from ingredient_checker.matching import Matcher
-from ingredient_checker.models import Candidate, Flag, IngredientList, Profile
+from ingredient_checker.models import Candidate, Flag, IngredientList, Profile, unique_flags
 from ingredient_checker.ranking import rank
 
 
@@ -24,6 +24,8 @@ class Alternative:
     code: str
     flags: list[Flag] = field(default_factory=list)
     ingredient_count: int = 0
+    labels: list[str] = field(default_factory=list)        # the option's ingredient names, for researching them
+    unresearched: list[str] = field(default_factory=list)  # ingredients that were not looked up in the evidence
 
 
 _GENERIC_FIRST_WORDS = {"organic", "bio", "chocolate", "original", "classic", "natural", "fresh", "french", "italian", "creamy", "sugar", "white", "dark", "milk"}
@@ -45,7 +47,7 @@ def _same_product_line(original_name: str | None, candidate_name: str) -> bool:
 
 def suggest(original: IngredientList, profile: Profile, off: CategorySource, matcher: Matcher,
             n: int = 3, exclude_code: str | None = None, claims: HealthClaims | None = None) -> list[Alternative]:
-    candidates, info = [], {}
+    candidates, info, labels = [], {}, {}
     for tag in reversed(original.category_tags[-3:]):  # most specific category first
         for product in off.category(tag, 20):
             code = product.get("code")
@@ -56,12 +58,12 @@ def suggest(original: IngredientList, profile: Profile, off: CategorySource, mat
             ilist = _from_product(product, "candidate")
             if not ilist.label_names:
                 continue
-            flags = tuple(f for fd in flag_ingredients(ilist, profile, matcher, claims) for f in fd.flags)
+            flags = tuple(unique_flags(f for fd in flag_ingredients(ilist, profile, matcher, claims) for f in fd.flags))
             candidates.append(Candidate(product["product_name"], flags, code))
-            info[code] = len(ilist.label_names)
+            labels[code] = ilist.label_names
         if len(candidates) >= 8:
             break
-    return [Alternative(c.name, c.code, list(c.flags), info[c.code]) for c in rank(candidates)[:n]]
+    return [Alternative(c.name, c.code, list(c.flags), len(labels[c.code]), labels[c.code]) for c in rank(candidates)[:n]]
 
 
 def why_better(original_flags: list[Flag], original_count: int, alt: Alternative) -> list[str]:
@@ -69,11 +71,13 @@ def why_better(original_flags: list[Flag], original_count: int, alt: Alternative
     risks = lambda flags: [f for f in flags if f.kind != "benefit"]
     before, after = risks(original_flags), risks(alt.flags)
     reasons = []
-    if not after:
+    if not after and alt.unresearched:
+        reasons.append(f"No concerns found ({len(alt.unresearched)} ingredients not researched)")
+    elif not after:
         reasons.append("No flagged concerns")
     elif len(after) < len(before):
         reasons.append(f"Fewer flagged concerns ({len(after)} vs {len(before)})")
-    claim = next((f.note.split(" (EU-authorised")[0] for f in alt.flags if f.kind == "benefit" and f.note), None)
+    claim = next((f.note.split(" (EU-authorised")[0] for f in alt.flags if f.kind == "benefit" and f.tier == 1 and f.note), None)
     if claim:
         reasons.append(f"EU-authorised claim: {claim}"[:110])
     if any(f.kind == "eu_banned" for f in original_flags) and not any(f.kind == "eu_banned" for f in alt.flags):

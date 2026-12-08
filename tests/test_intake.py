@@ -100,3 +100,25 @@ def test_functional_class_words_are_not_ingredients():
     assert split_ingredients("cocoa, emulsifiers: lecithins, vanillin") == ["cocoa", "lecithins", "vanillin"]
     assert split_ingredients("water, Colour (Caramel E150d), Acidity Regulator (E330)") == ["water", "Caramel E150d", "E330"]
     assert split_ingredients("sugar, citric acid, colouring foods") == ["sugar", "citric acid", "colouring foods"]  # real names stay
+
+
+def test_a_translated_class_header_is_not_an_ingredient():
+    from ingredient_checker.intake import _from_product
+
+    product = {"product_name": "Cola", "ingredients_text_fr": "eau, couleur, acidifiant, sucre"}
+    out = _from_product(product, "t", translate=lambda names: ["water", "Colour", "Acidulant", "sugar"])
+    assert out.label_names == ["water", "sugar"]
+
+
+def test_notes_name_the_language_in_words_and_a_contains_prefix_is_dropped():
+    from ingredient_checker.intake import _best_text, split_ingredients
+
+    product = {"ingredients_text_en": "water", "ingredients_text_es": "agua, azúcar, contiene cafeína"}
+    _, lang, notes = _best_text(product)
+    assert lang == "es" and "used the Spanish list (3 items)" in notes[0]
+    assert split_ingredients("water, Contains caffeine, contient arôme, enthält Koffein") == ["water", "caffeine", "arôme", "Koffein"]
+    assert split_ingredients("cocoa, contains") == ["cocoa", "contains"]  # a lone word is kept, nothing to strip
+
+    from ingredient_checker.intake import _from_product
+    out = _from_product({"ingredients_text_es": "agua, azúcar"}, "t", translate=lambda n: ["water", "sugar"])
+    assert "translated from Spanish to English" in " ".join(out.notes)

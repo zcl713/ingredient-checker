@@ -3,7 +3,7 @@ import pytest
 
 from ingredient_checker.analysis import flag_ingredients
 from ingredient_checker.matching import load_matcher
-from ingredient_checker.models import IngredientList, Profile
+from ingredient_checker.models import Flag, IngredientList, Profile
 
 
 @pytest.fixture(scope="module")
@@ -64,3 +64,25 @@ def test_plural_animal_ingredients_are_caught():
     assert contains("Mélange de miels biologiques", ANIMAL) == "miel"
     assert contains("free-range eggs", ANIMAL) == "egg"
     assert contains("milkshake", ANIMAL) is None  # still whole words only
+
+
+def test_pregnancy_flags_cite_an_eu_body_and_only_fire_for_a_pregnant_profile(matcher):
+    ilist = IngredientList("t", ["caffeine", "liver pâté", "unpasteurised milk", "ethanol", "wine vinegar", "tea extract", "sugar"])
+    flagged = {f.label_name: f.flags for f in flag_ingredients(ilist, Profile(pregnant=True), matcher)}
+    assert "efsa.europa.eu" in flagged["caffeine"][0].source and flagged["caffeine"][0].kind == "profile_conflict" and flagged["caffeine"][0].tier == 1
+    assert "200 mg" in flagged["caffeine"][0].note and "pregnan" in flagged["caffeine"][0].note.lower()
+    assert "reformed vitamin A" in flagged["liver pâté"][0].note and "PMC11154838" in flagged["liver pâté"][0].source
+    assert "ecdc.europa.eu" in flagged["unpasteurised milk"][0].source
+    assert flagged["ethanol"][0].tier == 0 and "no known safe amount" in flagged["ethanol"][0].note
+    assert not any(f.note and "pregnan" in f.note.lower() for f in flagged["wine vinegar"])  # vinegar is not an alcoholic drink
+    assert flagged["tea extract"][0].note.startswith("Caffeine source (tea)")
+    assert flagged["sugar"] == []
+    off = {f.label_name: f.flags for f in flag_ingredients(ilist, Profile(), matcher)}
+    assert not any("pregnan" in (f.note or "").lower() for fl in off.values() for f in fl)
+
+
+def test_the_same_flag_is_never_listed_twice():
+    from ingredient_checker.models import unique_flags
+
+    a = Flag("benefit", 1, "u", "Vitamin D supports immunity")
+    assert unique_flags([a, Flag("benefit", 1, "u", "Vitamin D supports immunity"), Flag("benefit", 1, "u2", "Vitamin D supports immunity")]) == [a, Flag("benefit", 1, "u2", "Vitamin D supports immunity")]

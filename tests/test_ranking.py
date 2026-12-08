@@ -42,3 +42,9 @@ def test_benefits_only_break_ties():
     # but a benefit never rescues a worse product
     worse = Candidate("worse", (EU, BENEFIT, BENEFIT))
     assert names(rank([worse, plain])) == ["plain", "worse"]
+
+
+def test_an_option_with_unresearched_ingredients_does_not_beat_a_fully_researched_equal():
+    sure, unsure = Candidate("sure", (), "1", 0), Candidate("unsure", (), "2", 5)
+    assert names(rank([unsure, sure])) == ["sure", "unsure"]
+    assert names(rank([Candidate("unsure", (), "2", 5), Candidate("concerned", (LIT,), "3", 0)])) == ["unsure", "concerned"]  # concerns still come first

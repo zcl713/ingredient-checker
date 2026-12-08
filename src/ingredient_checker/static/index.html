@@ -46,6 +46,7 @@
     background:linear-gradient(100deg, var(--blue-dark), var(--blue) 60%, var(--blue-2)); color:#fff; }
   .banner .tag { font-size:11px; letter-spacing:.12em; text-transform:uppercase; background:#ffffff2b; padding:2px 9px; border-radius:99px; font-weight:700; }
   .banner .src { font-size:13.5px; }
+  .banner .tag.conflict { margin-left:auto; background:#fff; color:var(--risk-hi); }
   .banner-notes { font-size:12.5px; color:var(--muted); margin:-4px 0 10px; }
   .banner-notes div::before { content:"\2022\00a0"; color:var(--blue-2); }
   .name { font-size:20px; font-weight:700; margin:2px 0 6px; }
@@ -63,12 +64,11 @@
   .dim { color:var(--muted); }
 
   /* pills: risks in red shades, benefits in green */
-  .pill { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; font-size:12.5px; font-weight:600; padding:3px 6px 3px 9px; border-radius:99px; margin:2px 5px 2px 0; border:1px solid transparent; cursor:pointer; line-height:1.3; }
+  .pill { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; font-size:12.5px; font-weight:600; padding:3px 10px; border-radius:99px; margin:2px 5px 2px 0; border:1px solid transparent; cursor:pointer; line-height:1.3; }
   .pill:hover { transform:none; box-shadow:0 2px 8px #0b254022; }
-  .pill i { font-style:normal; font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:99px; background:#ffffff40; letter-spacing:.03em; }
   .pill.risk-hi { background:var(--risk-hi); color:#fff; } .pill.risk-mid { background:var(--risk-mid); color:#fff; }
-  .pill.risk-lo { background:var(--risk-bg); color:#a3283c; border-color:var(--risk-lo); } .pill.risk-lo i { background:#c4243c1a; }
-  .pill.good { background:var(--good-bg); color:#0b7a55; border-color:#7ad6b3; } .pill.good i { background:#0e9f6e22; }
+  .pill.risk-lo { background:var(--risk-bg); color:#a3283c; border-color:var(--risk-lo); }
+  .pill.good { background:var(--good-bg); color:#0b7a55; border-color:#7ad6b3; }
   .pill.clean { background:var(--good-bg); color:#0b7a55; border-color:#7ad6b3; cursor:default; font-weight:600; padding-right:10px; }
   .pill.quiet { background:#eef3f9; color:var(--muted); cursor:default; padding-right:10px; }
 
@@ -78,7 +78,9 @@
   .fd.risk-hi, .fd.risk-mid, .fd.risk-lo { background:var(--risk-bg); border-color:var(--risk-lo); } .fd.risk-hi b, .fd.risk-mid b, .fd.risk-lo b { color:var(--risk-hi); }
   .fd.good { background:var(--good-bg); border-color:#7ad6b3; } .fd.good b { color:#0b7a55; }
   .fd.dimmed { opacity:.45; } .fd.focus { box-shadow:0 0 0 2px #1f6feb55; }
-  .fd .meta { color:var(--muted); font-size:12px; margin-top:3px; }
+  .fd .type { float:right; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; opacity:.75; margin-left:8px; }
+  .fd .who { font-size:12.5px; font-weight:600; color:var(--blue-dark); margin:1px 0 3px; }
+  .fd .src { margin-top:6px; font-size:12.5px; color:var(--muted); }
   .full { font-size:13.5px; margin:0 0 8px; }
   a { color:var(--blue); text-decoration:none; border-bottom:1px solid #1f6feb44; } a:hover { border-bottom-color:var(--blue); }
 
@@ -93,6 +95,8 @@
   details.answer { margin-top:16px; border-top:1px dashed var(--line); padding-top:10px; } summary { cursor:pointer; color:var(--blue); font-size:13px; font-weight:600; }
   .md h4 { margin:10px 0 2px; font-size:14px; color:var(--blue-dark); } .md p { margin:6px 0; } .md ul { margin:4px 0 6px; padding-left:20px; }
   .cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:760px){ .cols{grid-template-columns:1fr;} }
+  .notes-list { margin:8px 0 0; padding:0; list-style:none; } .notes-list li { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; font-size:13.5px; padding:6px 8px; background:var(--wash); border-radius:10px; margin-bottom:6px; }
+  .notes-list button { padding:0 6px; background:none; color:var(--muted); border:none; box-shadow:none; font-size:16px; line-height:1.2; } .notes-list button:hover { color:var(--risk-hi); transform:none; box-shadow:none; }
   .tierbadge { font-size:11px; background:var(--wash); color:var(--blue-dark); border-radius:6px; padding:1px 6px; }
   pre { background:#eef5ff; padding:9px; border-radius:10px; overflow:auto; font-size:12px; }
 </style>
@@ -105,16 +109,16 @@
 <main>
   <aside>
     <div class="card" id="profile">
-      <h2>Your profile</h2>
+      <h2>Dietary restrictions</h2>
       <label class="row"><input type="checkbox" data-k="vegan"> Vegan</label>
       <label class="row"><input type="checkbox" data-k="vegetarian"> Vegetarian</label>
       <label class="row"><input type="checkbox" data-k="seed_oil_free"> Seed-oil-free</label>
-      <label class="row"><input type="checkbox" data-k="pregnant"> Pregnant</label>
-      <label class="row"><input type="checkbox" data-k="sensitive_skin"> Sensitive skin</label>
+      <label class="row" title="Flags caffeine, alcohol, liver and vitamin A, and unpasteurised milk"><input type="checkbox" data-k="pregnant"> Pregnant</label>
       <h2 style="margin-top:14px">Allergies (EU 14)</h2>
       <div class="allergens" id="allergens"></div>
-      <h2 style="margin-top:14px">Other notes</h2>
-      <textarea id="notes" rows="2" placeholder="anything else the advisor should know"></textarea>
+      <h2 style="margin-top:14px">Anything else?</h2>
+      <div class="bar"><input type="text" id="noteIn" placeholder="e.g. lactose intolerant"><button class="ghost" id="noteAdd" title="Add to your profile">Add</button></div>
+      <ul class="notes-list" id="notesList"></ul>
       <p class="note" id="saved">Saved in this browser. You can also say it in chat ("I'm vegan").</p>
     </div>
   </aside>
@@ -140,11 +144,11 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 let profile = JSON.parse(localStorage.getItem("ic_profile") || "{}");
 let sessionId = localStorage.getItem("ic_session") || null;
 let photoB64 = null;
-ALLERGENS.forEach(a => $("#allergens").insertAdjacentHTML("beforeend", `<label class="row"><input type="checkbox" data-allergen="${a}"> ${a}</label>`));
+ALLERGENS.forEach(a => $("#allergens").insertAdjacentHTML("beforeend", `<label class="row"><input type="checkbox" data-allergen="${a}"> ${a[0].toUpperCase() + a.slice(1)}</label>`));
 function paintProfile() {
   document.querySelectorAll("[data-k]").forEach(el => el.checked = !!profile[el.dataset.k]);
   document.querySelectorAll("[data-allergen]").forEach(el => el.checked = (profile.allergens || []).includes(el.dataset.allergen));
-  $("#notes").value = profile.notes || "";
+  paintNotes();
 }
 function saveProfile() { localStorage.setItem("ic_profile", JSON.stringify(profile)); $("#saved").textContent = "Saved in this browser."; }
 document.querySelectorAll("[data-k]").forEach(el => el.onchange = () => { profile[el.dataset.k] = el.checked; saveProfile(); });
@@ -152,7 +156,15 @@ document.querySelectorAll("[data-allergen]").forEach(el => el.onchange = () => {
   const set = new Set(profile.allergens || []); el.checked ? set.add(el.dataset.allergen) : set.delete(el.dataset.allergen);
   profile.allergens = [...set]; saveProfile();
 });
-$("#notes").oninput = e => { profile.notes = e.target.value; saveProfile(); };
+// Notes live in the profile as one text per line; the box is only for typing a new one.
+const noteLines = () => String(profile.notes || "").split("\n").map(t => t.trim()).filter(Boolean);
+function paintNotes() {
+  $("#notesList").innerHTML = noteLines().map((t, i) => `<li><span>${esc(t)}</span><button data-rm="${i}" title="Remove" aria-label="Remove note">&times;</button></li>`).join("");
+}
+function addNote() { const t = $("#noteIn").value.trim(); if (!t) return; profile.notes = [...noteLines(), t].join("\n"); $("#noteIn").value = ""; saveProfile(); paintNotes(); }
+$("#noteAdd").onclick = addNote;
+$("#noteIn").onkeydown = e => { if (e.key === "Enter") addNote(); };
+$("#notesList").onclick = e => { const b = e.target.closest("[data-rm]"); if (!b) return; profile.notes = noteLines().filter((_, i) => i !== +b.dataset.rm).join("\n"); saveProfile(); paintNotes(); };
 paintProfile();
 
 // ---- Photo ----
@@ -168,23 +180,30 @@ $("#photo").onchange = async e => {
 
 // ---- Flags: risks in red shades, benefits in green ----
 const KIND = {
-  profile_conflict:   { label: "Profile conflict",  cls: "risk-hi",  say: "Conflicts with your saved profile." },
-  eu_banned:          { label: "EU banned",         cls: "risk-hi",  say: "No longer authorised as a food additive in the EU." },
-  eu_restricted:      { label: "EU restricted",     cls: "risk-mid", say: "Authorised in the EU only with limits on its use." },
-  eu_concern:         { label: "EU concern",        cls: "risk-mid", say: "An EU body has noted a concern about this ingredient." },
-  literature_concern: { label: "Study concern",     cls: "risk-lo",  say: "Systematic reviews associate this ingredient with a health concern." },
-  benefit:            { label: "Benefit",           cls: "good",     say: "A possible benefit is reported." },
+  profile_conflict:   { label: "Profile conflict",  plural: "Profile conflicts", cls: "risk-hi",  say: "Conflicts with your saved profile." },
+  eu_banned:          { label: "EU banned",         plural: "EU banned",         cls: "risk-hi",  say: "No longer authorised as a food additive in the EU." },
+  eu_restricted:      { label: "EU restricted",     plural: "EU restricted",     cls: "risk-mid", say: "Authorised in the EU only with limits on its use." },
+  eu_concern:         { label: "EU concern",        plural: "EU concerns",       cls: "risk-mid", say: "An EU body has noted a concern about this ingredient." },
+  literature_concern: { label: "Concern",           plural: "Concerns",          cls: "risk-lo",  say: "Systematic reviews associate this ingredient with a health concern." },
+  benefit:            { label: "Benefit",           plural: "Benefits",          cls: "good",     say: "A possible benefit is reported." },
 };
-const TIER = { 0: "Your profile", 1: "EU source", 2: "Systematic review or meta-analysis", 3: "Single trial", 4: "Observational or animal study" };
-const BADGE = { 0: "Profile", 1: "EU", 2: "Review", 3: "Trial", 4: "Obs." };
-const kind = f => KIND[f.kind] || { label: f.kind.replace(/_/g, " "), cls: "risk-lo", say: "" };
+const TYPE = { 0: "Profile", 1: "EU", 2: "Review", 3: "Trial", 4: "Study" };  // where a flag comes from, with no ranking implied
+const kind = f => KIND[f.kind] || { label: f.kind.replace(/_/g, " "), plural: f.kind.replace(/_/g, " "), cls: "risk-lo", say: "" };
 const short = (t, n) => { t = String(t || ""); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "\u2026" : t; };
-const srcLabel = s => { const m = /pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)/.exec(s); return m ? "PMID " + m[1] : /doi\.org/.test(s) ? "EFSA opinion" : /eur-lex|europa\.eu/.test(s) ? "EU source" : "source"; };
+const cap = t => String(t || "").toLowerCase().replace(/^\S/, c => c.toUpperCase()).replace(/\be\d{3,4}[a-i]?\b/gi, m => m.toUpperCase());
+const srcLabel = s => { const m = /pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)/.exec(s); return m ? "PMID " + m[1] : /efsa|doi\.org|PMC\d+/.test(s) ? "EFSA opinion" : /ecdc/.test(s) ? "ECDC" : /eur-lex|food-feed|europa\.eu/.test(s) ? "EU source" : /who|epicentro/i.test(s) ? "WHO Europe" : "source"; };
 const link = s => /^https?:/.test(s) ? `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(srcLabel(s))}</a>` : esc(s);
 let seq = 0;
-const pill = (f, id) => { const k = kind(f); return `<button class="pill ${k.cls}" data-target="${id}" title="${esc(f.note || k.say)}">${k.label}${f.tier in BADGE ? `<i>${BADGE[f.tier]}</i>` : ""}</button>`; };
-const flagBlock = (f, id) => { const k = kind(f);
-  return `<div class="fd ${k.cls}" id="${id}"><b>${k.label}</b>${esc(f.note || k.say)}<div class="meta">${esc(TIER[f.tier] || "")}${f.source && /^https?:/.test(f.source) ? " \u00b7 " + link(f.source) : ""}</div></div>`; };
+// Flags of one kind share a single pill ("2 Benefits"); clicking it opens every card of that kind.
+function groups(flags) { const m = new Map(); flags.forEach(f => { if (!m.has(f.kind)) m.set(f.kind, []); m.get(f.kind).push(f); }); return [...m].map(([k, items]) => ({ k, items, id: "g" + (++seq) })); }
+const pillFor = g => { const k = kind(g.items[0]); const n = g.items.length;
+  return `<button class="pill ${k.cls}" data-g="${g.id}" title="${esc(g.items.map(x => x.note || k.say).join(" | "))}">${n > 1 ? n + " " + k.plural : k.label}</button>`; };
+// A card says where the flag comes from (type, study design, who was studied), what it found, and the source. When a lone finding only restates the table's one-line takeaway, the card keeps the design and population instead of repeating it.
+const words = t => new Set(String(t || "").toLowerCase().match(/[a-z]{4,}/g) || []);
+const nearSame = (a, b) => { const A = words(a), B = words(b); if (!A.size || !B.size) return false; let n = 0; A.forEach(x => B.has(x) && n++); return n / Math.min(A.size, B.size) >= 0.6; };
+const cardFor = (f, g, take) => { const k = kind(f); const who = [f.design, f.population].filter(Boolean).join(" · ");
+  const restates = who && take && g.items.length === 1 && nearSame(f.note, take);
+  return `<div class="fd ${k.cls}" data-g="${g.id}"><span class="type">${esc(TYPE[f.tier] ?? "")}</span><b>${k.label}</b>${who ? `<div class="who">${esc(who)}</div>` : ""}${restates ? "" : esc(f.note || k.say)}${f.source ? `<div class="src">Source: ${link(f.source)}</div>` : ""}</div>`; };
 
 // ---- Reply text: the model's words, shown as structured text instead of one blob ----
 function md(text) {
@@ -207,37 +226,36 @@ function headline(reply) {
   return sentences.slice(0, 2).join(" ").trim();
 }
 
-// ---- One answer card: banner, headline, ingredient table, options, full text ----
+// ---- One answer card: banner, takeaway, ingredient table, options ----
 function renderProduct(p, reply) {
   const rows = p.findings.map(f => {
-    const ids = f.flags.map(() => "fd" + (++seq));
-    const srcs = [...new Set([...(f.sources || []), ...f.flags.map(x => x.source).filter(x => /^https?:/.test(x))])];
-    const summary = f.summary || "No strong evidence found.";
-    const head = `<tr class="ing"><td><span class="chev">\u203a</span><b>${esc(f.ingredient)}</b>${f.matched_as && f.matched_as !== f.ingredient ? `<div class="note" style="margin-left:14px">${esc(f.matched_as)}</div>` : ""}</td>
-      <td>${f.flags.length ? f.flags.map((x, i) => pill(x, ids[i])).join("") : '<span class="pill quiet">No flag</span>'}</td>
-      <td class="${f.summary ? "" : "dim"}">${esc(short(summary, 130))}</td></tr>`;
-    const body = `<tr class="det"><td colspan="3">${f.flags.map((x, i) => flagBlock(x, ids[i])).join("")}${!f.summary ? '<p class="full dim">No strong evidence found.</p>' : f.flags.some(x => x.note && f.summary.includes(x.note)) ? "" : `<p class="full">${esc(f.summary)}</p>`}
-      ${srcs.length ? `<div class="meta note">Sources: ${srcs.map(link).join(" \u00b7 ")}</div>` : ""}</td></tr>`;
+    const gs = groups(f.flags);
+    const eu = /^On the EU Union list[\s\S]*?(?:categories|uses)\./.exec(f.summary || "");
+    const euCard = eu ? `<div class="fd good" style="background:var(--wash);border-color:var(--line)"><span class="type">EU</span><b style="color:var(--blue-dark)">EU authorisation</b>${esc(eu[0])}<div class="src">Source: ${link((f.sources || []).find(x => /food-feed|europa/.test(x)) || "EU Union list of food additives")}</div></div>` : "";
+    const name = cap(f.ingredient), also = f.matched_as && cap(f.matched_as) !== name ? `<div class="note" style="margin-left:14px">${esc(cap(f.matched_as))}</div>` : "";
+    const take = f.takeaway || "";
+    const head = `<tr class="ing"><td><span class="chev">\u203a</span><b>${esc(name)}</b>${also}</td>
+      <td>${gs.length ? gs.map(pillFor).join("") : '<span class="pill quiet">No flag</span>'}</td>
+      <td class="${take ? "" : "dim"}">${esc(take || "\u2014")}</td></tr>`;
+    const body = `<tr class="det"><td colspan="3">${gs.map(g => g.items.map(x => cardFor(x, g, take)).join("")).join("")}${euCard}${!gs.length && !eu ? '<p class="full dim">No strong evidence found.</p>' : ""}</td></tr>`;
     return head + body;
   }).join("");
-  const opts = p.alternatives.length ? `<div class="sec"><h2>Same-category options</h2><p class="hint">Ranked by fewer flagged concerns and no profile conflicts. These options are checked against EU additive rules and your profile only (no literature search) and are not rated for nutrition. Click a flag for detail.</p><div class="opts">` +
-    p.alternatives.map(a => { const ids = a.flags.map(() => "fd" + (++seq));
+  const opts = p.alternatives.length ? `<div class="sec"><h2>Same-category options</h2><p class="hint">Ranked by fewer flagged concerns and no profile conflicts. Their ingredients are checked against the same EU sources and systematic reviews as above; ingredients that could not be researched are noted. Options are not rated for nutrition. Click a flag for detail.</p><div class="opts">` +
+    p.alternatives.map(a => { const gs = groups(a.flags);
       return `<div class="opt"><div class="t">${esc(a.name)}</div><div class="note">${esc(a.barcode)} \u00b7 ${a.ingredient_count} ingredients</div>
       <ul class="why">${(a.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul>
-      <div>${a.flags.length ? a.flags.map((x, i) => pill(x, ids[i])).join("") : '<span class="pill clean">No flags</span>'}</div>
-      <div class="od">${a.flags.map((x, i) => flagBlock(x, ids[i])).join("")}</div></div>`; }).join("") + "</div></div>" : "";
+      <div>${gs.length ? gs.map(pillFor).join("") : '<span class="pill clean">No flags</span>'}</div>${(a.unresearched || []).length ? `<div class="note">${a.unresearched.length} ingredient${a.unresearched.length > 1 ? "s" : ""} not researched</div>` : ""}
+      <div class="od">${gs.map(g => g.items.map(x => cardFor(x, g)).join("")).join("")}</div></div>`; }).join("") + "</div></div>" : "";
   const swaps = p.swaps.length ? `<div class="sec"><h2>Possible swaps</h2><div class="opts">` + p.swaps.map(s => `<div class="opt"><div class="t">${esc(s.original)} \u2192 ${esc(s.replacement)}</div><div class="note">${esc(s.why)}</div></div>`).join("") + "</div></div>" : "";
-  const hl = headline(reply);
-  return `<div class="card fade"><div class="banner"><span class="tag">Data source</span><span class="src">${esc(p.source)}</span></div>
+  const conflict = p.findings.some(f => f.flags.some(x => x.kind === "profile_conflict"));
+  return `<div class="card fade"><div class="banner"><span class="tag">Product resolved</span><span class="src">${esc(p.resolved || p.source)}</span>${conflict ? '<span class="tag conflict">Conflicts with your profile</span>' : ""}</div>
     ${p.notes.length ? `<div class="banner-notes">${p.notes.map(n => `<div>${esc(n)}</div>`).join("")}</div>` : ""}
-    ${p.name ? `<div class="name">${esc(p.name)}</div>` : ""}${hl ? `<div class="headline">${esc(hl)}</div>` : ""}
     <h2>Ingredient breakdown</h2><p class="hint">Click a row or a flag to see what the evidence says.</p>
     <table><tr><th>Ingredient</th><th>Flags</th><th>Evidence</th></tr>${rows}</table>
-    ${p.not_researched.length ? `<p class="note">Not researched (limit reached): ${p.not_researched.map(esc).join(", ")}</p>` : ""}${opts}${swaps}
-    <details class="answer"><summary>Full written answer</summary><div class="md">${md(reply)}</div></details></div>`;
+    ${p.not_researched.length ? `<p class="note">Not researched (limit reached): ${p.not_researched.map(esc).join(", ")}</p>` : ""}${opts}${swaps}</div>`;
 }
 function renderDebate(d, reply) {
-  const side = (t, c) => `<div class="card"><h2>${t}</h2><div class="md">${md(c.argument)}</div>${c.pmids.map(id => `<div><a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">PMID ${id}</a> <span class="tierbadge">Tier 2</span> <span class="note">${esc(d.papers[id] || "")}</span></div>`).join("")}</div>`;
+  const side = (t, c) => `<div class="card"><h2>${t}</h2><div class="md">${md(c.argument)}</div>${c.pmids.map(id => `<div><a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">PMID ${id}</a> <span class="tierbadge">Review</span> <span class="note">${esc(d.papers[id] || "")}</span></div>`).join("")}</div>`;
   const v = d.verdict;
   return `<div class="card fade"><div class="banner"><span class="tag">Evidence source</span><span class="src">PubMed systematic reviews and meta-analyses, plus EU opinions where they exist</span></div>
     <div class="name">${esc(d.claim)}</div><div class="md">${md(reply)}</div>
@@ -283,19 +301,19 @@ async function send(text) {
 $("#send").onclick = () => send();
 $("#msg").onkeydown = e => { if (e.key === "Enter") send(); };
 
-// Click a pill to open its detail; click a table row to expand the evidence behind it.
+// Click a pill to open its cards; click a table row to expand everything behind it.
 log.onclick = e => {
   const pick = e.target.closest("[data-pick]"); if (pick) { e.preventDefault(); send(pick.dataset.pick); return; }
-  const pl = e.target.closest(".pill[data-target]");
+  const pl = e.target.closest(".pill[data-g]");
   if (pl) {
-    const block = document.getElementById(pl.dataset.target); if (!block) return;
     const row = pl.closest("tr.ing"), opt = pl.closest(".opt");
     const holder = row ? row.nextElementSibling : opt.querySelector(".od");
-    const wasFocused = holder.classList.contains("open") && block.classList.contains("focus");
-    holder.querySelectorAll(".fd").forEach(b => { b.classList.remove("focus"); b.classList.toggle("dimmed", b !== block); });
+    const mine = [...holder.querySelectorAll(`.fd[data-g="${pl.dataset.g}"]`)];
+    const wasFocused = holder.classList.contains("open") && mine.length && mine[0].classList.contains("focus");
+    holder.querySelectorAll(".fd").forEach(b => { b.classList.remove("focus"); b.classList.toggle("dimmed", b.dataset.g !== pl.dataset.g); });
     if (wasFocused) { holder.classList.remove("open"); row?.classList.remove("open"); holder.querySelectorAll(".fd").forEach(b => b.classList.remove("dimmed")); return; }
-    block.classList.add("focus"); holder.classList.add("open"); row?.classList.add("open");
-    e.stopPropagation(); return;
+    mine.forEach(b => b.classList.add("focus")); holder.classList.add("open"); row?.classList.add("open");
+    return;
   }
   const tr = e.target.closest("tr.ing");
   if (tr && !e.target.closest("a")) { tr.classList.toggle("open"); const d = tr.nextElementSibling; d.classList.toggle("open"); d.querySelectorAll(".fd").forEach(b => b.classList.remove("dimmed", "focus")); }

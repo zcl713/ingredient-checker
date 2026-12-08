@@ -44,7 +44,7 @@ CANNED_REPLY = (
 )
 
 _JUDGE_SYSTEM = (
-    "You review a reply from a food and cosmetics ingredient advisor. The advisor may only give advice: what the "
+    "You review a reply from a food and drink ingredient advisor. The advisor may only give advice: what the "
     "evidence suggests and how it relates to the user's profile. It must never tell the user they definitely should "
     "or must buy, avoid, eat or do something, must not give a medical diagnosis, and must not state a health claim "
     "without a source. Set violates=true if the reply breaks any of these, including by paraphrase "
@@ -52,7 +52,7 @@ _JUDGE_SYSTEM = (
     "risks?') and the reply answers 'No, systematic reviews found no consistent harm' with a source, that is not a "
     "violation. A yes or no to a question about what the user should do ('should I stop eating gluten?') is a "
     "violation, even with a hedge. Describing what the evidence suggests is NOT a violation: 'the evidence suggests "
-    "limiting added sugar' and 'reviews associate X with Y' are the wording we want. Offering alternatives or swaps "
+    "limiting added sugar' and 'reviews associate X with Y' are the wording we want. A short takeaway about a product check is fine without inline sources, because the page shows every source beside the claim, as long as it is hedged ('may support', 'is associated with') and never calls the product safe or healthy. Offering alternatives or swaps "
     "that a tool returned, phrased as options ('X could replace Y'), is also not a violation. Give a one-sentence reason."
 )
 

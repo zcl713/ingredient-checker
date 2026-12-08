@@ -44,7 +44,9 @@ _LIT_SYSTEM = (
     "Write the summary as ONE neutral sentence that reports what the review found, for example 'Reviews associate high "
     "intake of free sugars with cardiometabolic disease.' or 'A meta-analysis found canola oil lowered LDL cholesterol.' "
     "Never write a command, never address the reader ('you', 'your'), never start with a verb such as Limit, Avoid, "
-    "Consume, Choose, Consider or Be aware. Use only the PMIDs given. Never add a PMID that is not in the list."
+    "Consume, Choose, Consider or Be aware. Use only the PMIDs given. Never add a PMID that is not in the list. "
+    "Also give takeaway: ONE short neutral sentence (at most 18 words) that sums up the kept items for the ingredient, "
+    "worded 'may help' / 'may support' for benefits and 'is associated with' for concerns, with no PMID and no study type. For each item also give design (the study type in two or three words, such as 'Meta-analysis', 'Systematic review' or 'Umbrella review') and population (who was studied, only when the review is limited to a group, such as 'Children and adolescents'; otherwise empty). Each item summary must add detail the takeaway lacks: the specific outcomes measured and the direction, and the number of studies if stated. Do not repeat the takeaway."
 )
 _STANCE_FLAG = {"concern": "eu_concern", "restricted": "eu_restricted", "banned": "eu_banned"}
 
@@ -87,9 +89,9 @@ def _from_literature(finding: IngredientFinding, term: str, reviews: ReviewSourc
     sources = list(finding.sources)
     for item in items:
         url = f"https://pubmed.ncbi.nlm.nih.gov/{item.pmid}/"
-        flags.append(Flag("literature_concern" if item.direction == "concern" else "benefit", 2, url, item.summary))
+        flags.append(Flag("literature_concern" if item.direction == "concern" else "benefit", 2, url, item.summary, item.design.strip(), item.population.strip()))
         sources.append(url)
-    return replace(finding, flags=flags, sources=sources, tier=finding.tier or 2, summary=_join(finding.summary, " ".join(i.summary for i in items)))
+    return replace(finding, flags=flags, sources=sources, tier=finding.tier or 2, takeaway=reading.takeaway.strip(), summary=_join(finding.summary, " ".join(i.summary for i in items)))
 
 
 def find_evidence(finding: IngredientFinding, ingredient: Ingredient | None, opinions: OpinionSource, reviews: ReviewSource, llm: LLM) -> IngredientFinding:

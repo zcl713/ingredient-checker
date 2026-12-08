@@ -18,7 +18,8 @@ from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.intake import NeedsChoice
 from ingredient_checker.llm import GeminiLLM
 from ingredient_checker.matching import load_matcher
-from ingredient_checker.models import Profile
+from ingredient_checker.models import Profile, unique_flags
+from ingredient_checker.presentation import resolved_label, row_takeaway
 from ingredient_checker.pipeline import Deps
 from ingredient_checker.sources import EuropePMC, OpenFoodFacts, PubMed
 
@@ -46,7 +47,7 @@ def _profile(raw: dict) -> Profile:
 
 
 def _flags(flags):
-    return [{"kind": f.kind, "tier": f.tier, "source": f.source, "note": f.note} for f in flags]
+    return [{"kind": f.kind, "tier": f.tier, "source": f.source, "note": f.note, "design": f.design, "population": f.population} for f in unique_flags(flags)]
 
 
 def _serialize(state: State) -> dict:
@@ -57,10 +58,11 @@ def _serialize(state: State) -> dict:
     elif p is not None:
         out["product"] = {
             "name": p.ingredients.product_name, "source": p.ingredients.source, "notes": p.ingredients.notes,
-            "findings": [{"ingredient": f.label_name, "matched_as": f.name, "flags": _flags(f.flags), "summary": f.summary,
+            "resolved": resolved_label(p.ingredients),
+            "findings": [{"ingredient": f.label_name, "matched_as": f.name, "flags": _flags(f.flags), "summary": f.summary, "takeaway": row_takeaway(f),
                           "tier": f.tier, "sources": f.sources} for f in p.findings],
-            "alternatives": [{"name": a.name, "barcode": a.code, "flags": _flags(a.flags), "ingredient_count": a.ingredient_count,
-                              "why": why_better([fl for f in p.findings for fl in f.flags], len(p.ingredients.label_names), a)} for a in p.alternatives],
+            "alternatives": [{"name": a.name, "barcode": a.code, "flags": _flags(a.flags), "ingredient_count": a.ingredient_count, "unresearched": a.unresearched,
+                              "why": why_better(unique_flags([fl for f in p.findings for fl in f.flags]), len(p.ingredients.label_names), a)} for a in p.alternatives],
             "swaps": p.swaps, "not_researched": p.unresearched,
         }
     d = state.debate
