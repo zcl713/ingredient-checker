@@ -1,6 +1,5 @@
 """The web app: one FastAPI service serving the page and the chat endpoint (Cloud Run friendly)."""
 import asyncio
-import base64
 import os
 import uuid
 from dataclasses import asdict, fields
@@ -11,7 +10,6 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from ingredient_checker.alternatives import why_better
 from ingredient_checker.agent import RecordRun, State, build_agent, debate_eu_position
 from ingredient_checker.guardrail import canonical_links, check_reply, run_guarded
 from ingredient_checker.health_claims import HealthClaims
@@ -38,7 +36,6 @@ class ChatRequest(BaseModel):
     message: str = ""
     session_id: str | None = None
     profile: dict = {}
-    image_b64: str | None = None
 
 
 def _profile(raw: dict) -> Profile:
@@ -61,9 +58,7 @@ def _serialize(state: State) -> dict:
             "resolved": resolved_label(p.ingredients),
             "findings": [{"ingredient": f.label_name, "matched_as": f.name, "flags": _flags(f.flags), "summary": f.summary, "takeaway": row_takeaway(f),
                           "tier": f.tier, "sources": f.sources} for f in p.findings],
-            "alternatives": [{"name": a.name, "barcode": a.code, "flags": _flags(a.flags), "ingredient_count": a.ingredient_count, "unresearched": a.unresearched,
-                              "why": why_better(unique_flags([fl for f in p.findings for fl in f.flags]), len(p.ingredients.label_names), a)} for a in p.alternatives],
-            "swaps": p.swaps, "not_researched": p.unresearched,
+            "not_researched": p.unresearched,
         }
     d = state.debate
     if d:
@@ -82,10 +77,10 @@ def health():
 async def chat(req: ChatRequest):
     session_id = req.session_id or str(uuid.uuid4())
     session = sessions.setdefault(session_id, SQLiteSession(session_id))
-    state = State(profile=_profile(req.profile), deps=deps, image=base64.b64decode(req.image_b64) if req.image_b64 else None)
+    state = State(profile=_profile(req.profile), deps=deps)
     hooks = RecordRun()
     before = dict(llm.usage)
-    message = req.message.strip() or "(I attached a photo)"
+    message = req.message.strip()
 
     def generate(feedback: str | None) -> str:
         text = message if not feedback else f"{message}\n\n[Reviewer feedback on your previous draft: {feedback}]"
@@ -111,4 +106,4 @@ async def chat(req: ChatRequest):
 
 @app.get("/")
 def index():
-    return FileResponse(STATIC / "index.html")
+    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})  # the page and the API change together

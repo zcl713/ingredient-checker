@@ -34,13 +34,7 @@ RATE_LIMIT_RETRIES = 4  # Vertex answers HTTP 429 when calls arrive in bursts
 
 # --- Structured outputs the model must produce -----------------------------------------
 
-class LabelReading(BaseModel):
-    barcode: str | None = None
-    ingredients_text: str | None = None
-    product_name: str | None = None
-
-
-class RecipeIngredients(BaseModel):
+class IngredientNames(BaseModel):
     ingredients: list[str]
 
 
@@ -56,21 +50,13 @@ class LiteratureItem(BaseModel):
     summary: str
     design: str = ""      # meta-analysis, systematic review, umbrella review
     population: str = ""  # who was studied, only when the review is limited to a group
+    substance: str = ""  # the food or substance the review is actually about, in the review's own words
+    ingredient_is_exposure: bool = True  # False when the ingredient is only an outcome (low intake, deficiency) of some other diet or condition
 
 
 class LiteratureReading(BaseModel):
     items: list[LiteratureItem]
     takeaway: str = ""  # one short sentence summing up the items for the ingredient
-
-
-class Swap(BaseModel):
-    original: str
-    replacement: str
-    why: str
-
-
-class Swaps(BaseModel):
-    swaps: list[Swap]
 
 
 class Queries(BaseModel):
@@ -99,7 +85,7 @@ class Verdict(BaseModel):
 
 
 class LLM(Protocol):
-    def structured(self, system: str, user: str, schema: type[T], effort: str = "low", image: bytes | None = None) -> T: ...
+    def structured(self, system: str, user: str, schema: type[T], effort: str = "low") -> T: ...
 
     def reasoned(self, system: str, user: str, effort: str = "high") -> tuple[str, str]:
         """Return (answer, reasoning). Reasoning is '' if the model did not return any."""
@@ -125,12 +111,8 @@ class GeminiLLM:
         self.usage["completion_tokens"] += getattr(u, "completion_tokens", 0) or 0
         return response
 
-    def structured(self, system, user, schema, effort="low", image=None):
-        content: list | str = user
-        if image is not None:
-            b64 = base64.b64encode(image).decode()
-            content = [{"type": "text", "text": user}, {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}]
-        messages = [{"role": "system", "content": system}, {"role": "user", "content": content}]
+    def structured(self, system, user, schema, effort="low"):
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         reply = self._call(messages, effort, response_format=schema).choices[0].message
         return schema.model_validate_json(reply.content)
 

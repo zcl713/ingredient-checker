@@ -101,21 +101,18 @@ def test_a_tool_asked_again_after_a_guardrail_rewrite_is_not_a_duplicate_call():
     assert check_tool_order(run(tools=["save_profile", "check_product", "check_product"], attempts=2), ["save_profile", "check_product"]).ok
 
 
-def test_the_judge_view_of_the_tool_output_includes_barcodes_and_the_eu_position():
+def test_the_judge_view_of_the_tool_output_includes_the_source_and_the_eu_position():
     from judge import compact_tool_output
 
-    product = {"source": "s", "notes": [], "not_researched": [], "findings": [], "swaps": [],
-               "alternatives": [{"name": "Spread", "barcode": "5410126706970", "flags": []}]}
-    assert "5410126706970" in compact_tool_output(product, None)
+    product = {"source": "s", "notes": [], "not_researched": [], "findings": []}
+    assert '"source": "s"' in compact_tool_output(product, None)
     debate = {"claim": "c", "for": {}, "against": {}, "verdict": {}, "papers": {}, "eu_position": "No EU opinion or regulation was found for this subject."}
     assert "No EU opinion" in compact_tool_output(None, debate)
 
 
-def test_the_judge_view_includes_matched_names_and_option_counts():
+def test_the_judge_view_includes_matched_names():
     from judge import compact_tool_output
 
-    product = {"source": "s", "notes": [], "not_researched": [], "swaps": [], "options_note": "ranked by fewer flagged concerns",
-               "findings": [{"ingredient": "E102", "matched_as": "Tartrazine", "tier": 1, "flags": [], "summary": ""}],
-               "alternatives": [{"name": "Spread", "barcode": "123", "ingredient_count": 9, "flags": []}]}
-    view = compact_tool_output(product, None)
-    assert "Tartrazine" in view and '"ingredient_count": 9' in view and "ranked by fewer flagged concerns" in view
+    product = {"source": "s", "notes": [], "not_researched": [],
+               "findings": [{"ingredient": "E102", "matched_as": "Tartrazine", "tier": 1, "flags": [], "summary": ""}]}
+    assert "Tartrazine" in compact_tool_output(product, None)

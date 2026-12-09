@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from ingredient_checker.evidence import Paper, ReviewSource
+from ingredient_checker.guardrail import check_directives
 from ingredient_checker.llm import LLM, Queries, Verdict
 
 _QUERY_SYSTEM = (
@@ -13,7 +14,7 @@ _QUERY_SYSTEM = (
 )
 _CASE_SYSTEM = (
     "You argue the {side} side of a health claim using ONLY the systematic reviews and meta-analyses provided. "
-    "Cite each review as 'PMID <number>'. Say plainly what each shows and its limits. Never cite a PMID that is not "
+    "If an 'EU position' is listed, it is a source as weighty as any review: when it bears on your side, give it its own bullet starting 'EU:'. Cite each review as 'PMID <number>'. Write 2 to 4 bullet points, each in exactly this form: '- <finding as one sentence> | Limit: <the main limit in a few words> | PMID <number>' (for the EU position: '- EU: <finding> | Limit: <limit> | EU'). Use 'may' or 'is associated with', never 'demonstrated'. No introduction or conclusion. Never cite a PMID that is not "
     "listed. Cite only reviews that bear on the claim as an ordinary person would meet it (eating or using the "
     "substance in food); skip reviews about patients on drugs or supplements, tube or intravenous feeding, other "
     "substances, or other species. Use advice-only language: never tell the reader what to do."
@@ -23,7 +24,7 @@ _JUDGE_SYSTEM = (
     "reasoning. Score each side 0-4 by the strength of what it cited (4 = EU opinion, 3 = several consistent "
     "systematic reviews, 2 = one review, 1 = weak or indirect, 0 = nothing valid). Read the reasoning to catch "
     "cherry-picking: ignoring retrieved reviews that point the other way, overstating a finding, or reasoning toward "
-    "a conclusion first. Describe what you caught in `cherry_picking` ('none found' if nothing). `conclusion` is one "
+    "a conclusion first. `summary` is the ONE final answer, at most 2 plain sentences: what the evidence adds up to (it must agree with `conclusion`), then how strong it is and its main limit. No PMIDs or citations (the reader has seen them), do not restate either side's arguments, and never say anything is safe or that the reader should or may do something. Describe what you caught in `cherry_picking` ('none found' if nothing). `conclusion` is one "
     "of supported, not_supported, mixed, insufficient. Use advice-only language."
 )
 
@@ -57,13 +58,15 @@ def debate_payload(result: "DebateResult", eu_position: str = "") -> dict:
             "verdict": result.verdict.model_dump(), "judge_read_the_reasoning": result.reasoning_inspected}
 
 
-def _build_case(side: str, claim: str, reviews: ReviewSource, llm: LLM) -> tuple[Case, list[Paper]]:
+def _build_case(side: str, claim: str, reviews: ReviewSource, llm: LLM, context: str = "") -> tuple[Case, list[Paper]]:
     queries = llm.structured(_QUERY_SYSTEM.format(side=side), claim, Queries, effort="low").queries[:2]
     papers: dict[str, Paper] = {}
     for q in queries:
         for paper in reviews.search(f"{q} AND (systematic[sb] OR meta-analysis[pt])", 4):
             papers.setdefault(paper.pmid, paper)
     listing = "\n\n".join(f"PMID {p.pmid}: {p.title}\n{p.abstract}" for p in papers.values()) or "(no reviews found)"
+    if context:
+        listing = "EU position: " + context + chr(10) * 2 + listing
     argument, reasoning = llm.reasoned(_CASE_SYSTEM.format(side=side), f"Claim: {claim}\n\n{listing}", effort="high")
     cited = [m for m in dict.fromkeys(re.findall(r"PMID[:\s]*(\d+)", argument)) if m in papers]
     return Case(side, argument, cited, reasoning), list(papers.values())
@@ -71,8 +74,8 @@ def _build_case(side: str, claim: str, reviews: ReviewSource, llm: LLM) -> tuple
 
 def run_debate(claim: str, reviews: ReviewSource, llm: LLM, context: str = "") -> DebateResult:
     with ThreadPoolExecutor(max_workers=2) as pool:  # parallel fan-out
-        f_for = pool.submit(_build_case, "for", claim, reviews, llm)
-        f_against = pool.submit(_build_case, "against", claim, reviews, llm)
+        f_for = pool.submit(_build_case, "for", claim, reviews, llm, context)
+        f_against = pool.submit(_build_case, "against", claim, reviews, llm, context)
         (for_case, p1), (against_case, p2) = f_for.result(), f_against.result()
     titles = {p.pmid: p.title for p in p1 + p2}
     inspected = bool(for_case.reasoning and against_case.reasoning)
@@ -87,4 +90,11 @@ def run_debate(claim: str, reviews: ReviewSource, llm: LLM, context: str = "") -
             f"AGAINST argument:\n{against_case.argument}\n\nAGAINST reasoning:\n{against_case.reasoning}\n\n"
             f"Reviews actually retrieved: {', '.join(titles) or 'none'}")
     verdict = llm.structured(_JUDGE_SYSTEM, user, Verdict, effort="high")
+    for _ in range(2):  # the final answer goes through the same advice-only check as every chat reply
+        check = check_directives(verdict.summary, strict=True)
+        if check.ok:
+            break
+        verdict = llm.structured(_JUDGE_SYSTEM, user + chr(10) * 2 + "Your previous summary was rejected: " + check.feedback, Verdict, effort="high")
+    if not check_directives(verdict.summary, strict=True).ok:
+        verdict = verdict.model_copy(update={"summary": f"The evidence is {verdict.conclusion.replace('_', ' ')}; see the evidence for and against above."})
     return DebateResult(claim, for_case, against_case, verdict, True, titles, context)

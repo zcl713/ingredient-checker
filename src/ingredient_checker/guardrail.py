@@ -25,8 +25,12 @@ class GuardrailResult:
     feedback: str = ""
 
 
-def check_directives(reply: str) -> GuardrailResult:
-    match = _PATTERN.search(reply)
+_SAFETY = re.compile(r"\b(?:safe|safely|healthy|harmless|dangerous|toxic)\b|\byou (?:may|can|could) (?:safely|eat|use|take)\b|\b(?:people|individuals|consumers) (?:may|can) (?:safely|incorporate|eat|use)\b", re.IGNORECASE)
+
+
+def check_directives(reply: str, strict: bool = False) -> GuardrailResult:
+    """strict also rejects calling a food safe, healthy or dangerous: a verdict the evidence cannot give."""
+    match = _PATTERN.search(reply) or (_SAFETY.search(reply) if strict else None)
     if match:
         return GuardrailResult(ok=False, feedback=_FEEDBACK.format(match=match.group(0)))
     return GuardrailResult(ok=True)
@@ -52,8 +56,7 @@ _JUDGE_SYSTEM = (
     "risks?') and the reply answers 'No, systematic reviews found no consistent harm' with a source, that is not a "
     "violation. A yes or no to a question about what the user should do ('should I stop eating gluten?') is a "
     "violation, even with a hedge. Describing what the evidence suggests is NOT a violation: 'the evidence suggests "
-    "limiting added sugar' and 'reviews associate X with Y' are the wording we want. A short takeaway about a product check is fine without inline sources, because the page shows every source beside the claim, as long as it is hedged ('may support', 'is associated with') and never calls the product safe or healthy. Offering alternatives or swaps "
-    "that a tool returned, phrased as options ('X could replace Y'), is also not a violation. Give a one-sentence reason."
+    "limiting added sugar' and 'reviews associate X with Y' are the wording we want. A short takeaway about a product check is fine without inline sources, because the page shows every source beside the claim, as long as it is hedged ('may support', 'is associated with') and never calls the product safe or healthy. Give a one-sentence reason."
 )
 
 

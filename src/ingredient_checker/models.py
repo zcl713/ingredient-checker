@@ -1,4 +1,4 @@
-"""Shared shapes for the domain: Flag, Finding, Candidate."""
+"""Shared shapes for the domain: Flag, Finding, Profile."""
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -17,15 +17,6 @@ class Flag:
     note: str = ""
     design: str = ""      # 'Meta-analysis', 'Systematic review'... for a literature flag
     population: str = ""  # who was studied, when the review is limited to a group
-
-
-@dataclass(frozen=True)
-class Candidate:
-    """A Product considered as a healthier option, with the Flags of all its Ingredients."""
-    name: str
-    flags: tuple[Flag, ...] = field(default_factory=tuple)
-    code: str = ""  # barcode, when the candidate is a real Product
-    uncertain: int = 0  # ingredients that were not looked up in the evidence
 
 
 def unique_flags(flags) -> list:
@@ -57,7 +48,6 @@ class IngredientList:
     label_names: list[str]
     product_name: str | None = None
     allergens_declared: list[str] = field(default_factory=list)  # EU allergen ids the database lists
-    category_tags: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)  # data-quality warnings shown to the user
 
 

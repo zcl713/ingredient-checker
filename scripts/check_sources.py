@@ -43,13 +43,6 @@ def off_barcode():
     return f"{p.get('product_name')!r}, {len(p['ingredients_text'])} chars of ingredients"
 
 
-def off_category_search():
-    d = get_json("https://world.openfoodfacts.org/api/v2/search"
-                 "?categories_tags_en=chocolates&page_size=2&fields=code,product_name")
-    assert d["products"], "no products"
-    return f"{d['count']} products in category"
-
-
 def off_text_search():
     # search-a-licious: the free-text search the v2 API lacks
     d = get_json("https://search.openfoodfacts.org/search?q=nutella&page_size=2&fields=code,product_name")
@@ -119,7 +112,6 @@ def wikidata():
 
 CHECKS = [
     ("Open Food Facts: barcode lookup", off_barcode, True),
-    ("Open Food Facts: category search (alternatives)", off_category_search, True),
     ("Open Food Facts: text search (search-a-licious)", off_text_search, True),
     ("Open Food Facts: additives taxonomy (E-numbers)", off_additives_taxonomy, True),
     ("Open Beauty Facts: search", obf_search, False),

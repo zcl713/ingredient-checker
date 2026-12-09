@@ -2,6 +2,8 @@
 
 Read this first. It covers the concept, the functionality, the class concepts to hit, the data sources, and the hard constraints. **Architecture, stack and file layout are deliberately left to you.** Where this file says "decided", do not reopen it. Where it says "open", make a sensible call and record it.
 
+> **Scope change (2026-12):** the project is now food and drink only. Removed: recipes and ingredient swaps, photo input, cosmetics, retailer pages, and the same-category "healthier options" feature. Inputs are barcode, product name or a pasted ingredient list. Outputs are the ingredient breakdown and the claim debate. Sections below that mention the removed items are kept as the original brief.
+
 ## 1. Concept
 
 A personal ingredient checker for everyday consumers who want to make healthier choices. The user is buying food or cosmetics, cooking a recipe, or wondering whether a health claim is true. The agent breaks down what is in the thing, reports what the evidence says, and proposes healthier options.

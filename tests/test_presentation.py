@@ -9,10 +9,6 @@ def test_resolved_label_reads_like_a_sentence_for_every_route():
     by_name = IngredientList("Open Food Facts, matched by name 'nutella' to Nutella (barcode 3017620422003)", ["sugar"], product_name="Nutella")
     assert resolved_label(by_name) == "Nutella · matched by name 'nutella' · barcode 3017620422003 · Open Food Facts"
     assert resolved_label(IngredientList("pasted list", ["a"])) == "Pasted ingredient list"
-    assert resolved_label(IngredientList("recipe, split by the model", ["a"])) == "Recipe"
-    assert resolved_label(IngredientList("photo: label text read by the vision model", ["a"])) == "Photo of the label"
-    photo = IngredientList("photo: barcode read, Open Food Facts barcode 5449000000996 (Coca-Cola Original)", ["a"], product_name="Coca-Cola Original")
-    assert resolved_label(photo) == "Coca-Cola Original · barcode 5449000000996 · Open Food Facts · read from a photo"
 
 
 def test_row_takeaway_prefers_the_model_sentence_then_eu_facts_then_says_nothing_found():

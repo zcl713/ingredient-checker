@@ -45,9 +45,9 @@ def _profile_flags(label: str, additive_id: str | None, props: dict, profile: Pr
         if hit:
             flags.append(Flag("profile_conflict", 1, EU_ALLERGEN_LAW, f"EU allergen ({allergen}): matched '{hit}'"))
     if profile.vegan and (contains(label, ANIMAL) or props.get("vegan") == "no"):
-        flags.append(Flag("profile_conflict", 0, OFF_SOURCE, "not vegan"))
+        flags.append(Flag("profile_conflict", 0, OFF_SOURCE, "Not vegan."))
     elif profile.vegetarian and (contains(label, MEAT) or props.get("vegetarian") == "no"):
-        flags.append(Flag("profile_conflict", 0, OFF_SOURCE, "not vegetarian"))
+        flags.append(Flag("profile_conflict", 0, OFF_SOURCE, "Not vegetarian."))
     if profile.seed_oil_free and contains(label, SEED_OILS):
         note = "unspecified vegetable oil, may be a seed oil" if "vegetable" in label.casefold() or "végétale" in label.casefold() else "seed oil"
         flags.append(Flag("profile_conflict", 0, "Profile: seed-oil-free", note))

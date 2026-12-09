@@ -122,3 +122,43 @@ def test_notes_name_the_language_in_words_and_a_contains_prefix_is_dropped():
     from ingredient_checker.intake import _from_product
     out = _from_product({"ingredients_text_es": "agua, azúcar"}, "t", translate=lambda n: ["water", "sugar"])
     assert "translated from Spanish to English" in " ".join(out.notes)
+
+
+def test_photos_and_recipes_are_no_longer_inputs():
+    import pytest
+
+    from ingredient_checker.intake import resolve
+
+    with pytest.raises(TypeError):
+        resolve("x", off=None, llm=None, image=b"bytes")
+    with pytest.raises(TypeError):
+        resolve("x", off=None, llm=None, mode="recipe")
+    out = resolve("200 g flour, 2 eggs, 1 tbsp sugar", off=None, llm=None)  # a quantity list is just a pasted list now, never sent to a model
+    assert out.source == "pasted list"
+
+
+def test_processing_words_and_stray_letters_are_not_ingredients():
+    from ingredient_checker.intake import split_ingredients
+
+    assert split_ingredients("sugar, cocoa (dutched), salt") == ["sugar", "cocoa", "salt"]
+    assert split_ingredients("flour, vitamins (A, C, E), iron") == ["flour", "Vitamin A", "Vitamin C", "Vitamin E", "iron"]
+    assert split_ingredients("flour, vitamins A, C and E, zinc") == ["flour", "Vitamin A", "Vitamin C", "Vitamin E", "zinc"]
+    assert split_ingredients("iron, E, zinc") == ["iron", "zinc"]  # a lone letter says nothing, and must never be searched
+
+
+def test_egg_whites_and_whole_eggs_are_one_ingredient():
+    from ingredient_checker.intake import split_ingredients
+
+    assert split_ingredients("egg whites, flour, whole eggs") == ["eggs", "flour"]
+    assert split_ingredients("egg yolk, sugar, egg whites") == ["eggs", "sugar"]
+    assert split_ingredients("egg whites, flour") == ["egg whites", "flour"]  # a single mention stays as written
+
+
+def test_a_genus_abbreviation_is_not_split_at_its_full_stop():
+    from ingredient_checker.intake import split_ingredients
+
+    assert split_ingredients("milk, live yogurt cultures (L. bulgaricus, S. thermophilus, L. acidophilus), salt") == [
+        "milk", "live yogurt cultures", "L. bulgaricus", "S. thermophilus", "L. acidophilus", "salt"]
+    assert split_ingredients("GRADE A MILK, LIVE ACTIVE YOGURT CULTURES (L. BULGARICUS, S. THERMOPHILUS, BIFIDUS, L. CASEI)") == [
+        "GRADE A MILK", "LIVE ACTIVE YOGURT CULTURES", "L. BULGARICUS", "S. THERMOPHILUS", "BIFIDUS", "L. CASEI"]
+    assert split_ingredients("water. sugar. salt") == ["water", "sugar", "salt"]  # a real full stop still ends an item

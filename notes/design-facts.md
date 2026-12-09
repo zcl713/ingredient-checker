@@ -96,3 +96,6 @@ What the loop found (cause -> fix):
 - A regulatory question ("is titanium dioxide banned in the EU?") was once answered from memory with no tool call. Prompt now lists regulatory questions.
 
 Still weak after tuning: a "grounded" complaint appeared in 2 of 6 runs of the last targeted check (probably from the new "how many reviews on each side" instruction, which the judge cannot verify); the titanium dioxide answer can cite a PubMed review instead of Regulation (EU) 2022/63; runs sometimes take 120-180 s (Vertex rate-limit retries). Not built: pass^k beyond k=2, an independent judge model, production monitoring.
+
+## Scope change (2026-12)
+- Removed on request: recipe mode and swaps, photo input (vision), and the same-category options feature (category search, ranking, option evidence lookups). The product check now does one round of ingredient research. The earlier entries above about recipes, photos and alternatives describe features that no longer exist.

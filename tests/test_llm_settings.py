@@ -4,7 +4,7 @@ import types
 
 from ingredient_checker import llm as llm_module
 from ingredient_checker.agent import build_agent
-from ingredient_checker.llm import GeminiLLM, RecipeIngredients
+from ingredient_checker.llm import GeminiLLM, IngredientNames
 
 
 def test_helper_calls_retry_rate_limits(monkeypatch):
@@ -16,7 +16,7 @@ def test_helper_calls_retry_rate_limits(monkeypatch):
         return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg)], usage=None)
 
     monkeypatch.setitem(sys.modules, "litellm", types.SimpleNamespace(completion=fake_completion))
-    out = GeminiLLM().structured("s", "u", RecipeIngredients)
+    out = GeminiLLM().structured("s", "u", IngredientNames)
     assert out.ingredients == ["sugar"]
     assert seen["num_retries"] >= 3
 

@@ -9,19 +9,12 @@ _BY_NAME = re.compile(r"^Open Food Facts, matched by name '(.*)' to (.*) \(barco
 
 def resolved_label(ilist: IngredientList) -> str:
     source = ilist.source
-    suffix = ""
-    if source.startswith("photo: barcode read, "):
-        source, suffix = source[len("photo: barcode read, "):], " · read from a photo"
     if m := _BARCODE.match(source):
-        return f"{ilist.product_name or m.group(2)} · barcode {m.group(1)} · Open Food Facts{suffix}"
+        return f"{ilist.product_name or m.group(2)} · barcode {m.group(1)} · Open Food Facts"
     if m := _BY_NAME.match(source):
         return f"{ilist.product_name or m.group(2)} · matched by name '{m.group(1)}' · barcode {m.group(3)} · Open Food Facts"
     if source == "pasted list":
         return "Pasted ingredient list"
-    if source.startswith("recipe"):
-        return "Recipe"
-    if source.startswith("photo: label"):
-        return "Photo of the label"
     return source
 
 

@@ -3,7 +3,6 @@ so every evidence statement carries its own citation, and gaps are listed explic
 import json
 
 from ingredient_checker.agent import debate_eu_position, product_payload
-from ingredient_checker.alternatives import Alternative
 from ingredient_checker.models import Flag, IngredientFinding, IngredientList
 from ingredient_checker.pipeline import ProductResult
 
@@ -17,8 +16,7 @@ def result():
                               summary="Sourdough may lower postprandial glucose. Iron-fortified flour may improve iron status.", tier=2, sources=[URL, URL2])
     salt = IngredientFinding("salt", summary="No strong evidence found.")
     eggs = IngredientFinding("eggs", flags=[Flag("profile_conflict", 0, "Open Food Facts taxonomy", "not vegan")], tier=None)
-    return ProductResult(IngredientList("recipe, split by the model", ["flour", "salt", "eggs"], notes=["a note"]), [flour, salt, eggs],
-                         alternatives=[Alternative("Spread", "123", [], 9)], swaps=[{"original": "eggs", "replacement": "applesauce", "why": "binder"}],
+    return ProductResult(IngredientList("pasted list", ["flour", "salt", "eggs"], notes=["a note"]), [flour, salt, eggs],
                          unresearched=["soy"])
 
 
@@ -42,10 +40,10 @@ def test_ingredients_with_nothing_found_are_listed_explicitly():
     assert payload["not_researched"] == ["soy"]
 
 
-def test_the_payload_survives_json_and_keeps_options_and_swaps():
+def test_the_payload_survives_json():
     payload = json.loads(json.dumps(product_payload(result())))
-    assert payload["source_used"] == "recipe, split by the model" and payload["data_quality_notes"] == ["a note"]
-    assert payload["same_category_options"][0]["name"] == "Spread" and "not shown to be healthier" in payload["options_note"] and payload["recipe_swaps"][0]["replacement"] == "applesauce"
+    assert payload["source_used"] == "pasted list" and payload["data_quality_notes"] == ["a note"]
+    assert "same_category_options" not in payload and "recipe_swaps" not in payload
 
 
 def test_a_claim_without_an_eu_opinion_says_so_explicitly():
@@ -73,10 +71,17 @@ def test_the_browser_payload_gives_each_option_its_reasons_and_survives_json():
 
     state = State(profile=Profile(), deps=None)
     findings = [IngredientFinding("E171", flags=[Flag("eu_banned", 1, "src")]), IngredientFinding("sugar", flags=[Flag("literature_concern", 2, "u", "Sugar is associated with diabetes.")])]
-    state.product = ProductResult(IngredientList("pasted list", ["E171", "sugar"]), findings, alternatives=[Alternative("Clean", "1", [], 5)])
+    state.product = ProductResult(IngredientList("pasted list", ["E171", "sugar"]), findings)
     out = json.loads(json.dumps(_serialize(state)))
-    alt = out["product"]["alternatives"][0]
-    assert alt["unresearched"] == []
+    assert "alternatives" not in out["product"]
     flag = out["product"]["findings"][1]["flags"][0]
     assert flag["design"] == "" and flag["population"] == ""
-    assert alt["why"] == ["No flagged concerns", "No EU-banned additive"]  # five items is not shorter than the two-item original
+
+
+def test_the_page_is_never_served_from_a_stale_browser_cache():
+    from fastapi.testclient import TestClient
+
+    from ingredient_checker.app import app
+
+    r = TestClient(app).get("/")
+    assert r.status_code == 200 and "no-cache" in r.headers["cache-control"]

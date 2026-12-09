@@ -22,7 +22,8 @@
   main { display:grid; grid-template-columns:290px 1fr; gap:20px; padding:20px 26px; max-width:1240px; margin:0 auto; align-items:start; }
   @media (max-width:860px){ main{grid-template-columns:1fr;} }
   .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow); backdrop-filter:blur(6px); }
-  aside .card { position:sticky; top:84px; }
+  aside { position:sticky; top:84px; align-self:start; max-height:calc(100vh - 104px); overflow-y:auto; }
+  @media (max-width:860px){ aside { position:static; max-height:none; } }
   h2 { font-size:12px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.09em; color:var(--blue); font-weight:700; }
   label.row { display:flex; align-items:center; gap:9px; padding:3px 0; cursor:pointer; }
   input[type=checkbox] { accent-color:var(--blue); width:15px; height:15px; }
@@ -84,16 +85,23 @@
   .full { font-size:13.5px; margin:0 0 8px; }
   a { color:var(--blue); text-decoration:none; border-bottom:1px solid #1f6feb44; } a:hover { border-bottom-color:var(--blue); }
 
-  /* options */
-  .opts { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; margin-top:6px; }
-  .opt { border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:#fff; border-left:4px solid var(--blue-2); transition:box-shadow .15s, transform .15s; }
-  .opt:hover { box-shadow:var(--shadow); transform:translateY(-2px); }
-  .opt .t { font-weight:700; } .opt .why { list-style:none; padding:0; margin:8px 0 4px; font-size:13.5px; }
-  .opt .why li { padding-left:20px; position:relative; margin:2px 0; } .opt .why li::before { content:"\2713"; position:absolute; left:0; color:var(--good); font-weight:700; }
-  .opt .od { display:none; margin-top:8px; } .opt .od.open { display:block; }
-  .sec { margin:18px 0 6px; }
   details.answer { margin-top:16px; border-top:1px dashed var(--line); padding-top:10px; } summary { cursor:pointer; color:var(--blue); font-size:13px; font-weight:600; }
   .md h4 { margin:10px 0 2px; font-size:14px; color:var(--blue-dark); } .md p { margin:6px 0; } .md ul { margin:4px 0 6px; padding-left:20px; }
+  .debate { display:flex; flex-direction:column; gap:16px; }
+  .evid { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  .evid li { padding:9px 12px; border-radius:10px; background:var(--wash); border:1px solid var(--line); }
+  .evid .limit { font-size:13px; color:var(--muted); margin-top:4px; }
+  .evid .limit b { color:var(--risk-hi); text-transform:uppercase; letter-spacing:.08em; font-size:11px; margin-right:6px; }
+  .srcs { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:13px; } .srcs b { display:block; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+  .evid .chip { display:inline-block; margin-top:6px; font-size:11.5px; font-weight:600; padding:1px 9px; border-radius:99px; background:#fff; border:1px solid var(--blue-2); color:var(--blue-dark); text-decoration:none; }
+  .debate-q { font-size:24px; font-weight:700; line-height:1.25; color:var(--blue-dark); padding:2px 0 2px 14px; border-left:5px solid var(--blue-2); }
+  .debate-src { font-size:12.5px; color:var(--muted); margin:-8px 0 0 19px; }
+  .debate .cols > .card { min-width:0; overflow-wrap:anywhere; border-top:4px solid var(--blue-2); }
+  .debate .cols > .card.against { border-top-color:var(--risk-hi); }
+  .debate .cols h2 { margin-top:0; }
+  .verdict { border:none; color:#fff; background:linear-gradient(120deg, #0a7f99, var(--blue)); }
+  .verdict h2 { color:#fff; margin-top:0; text-transform:none; letter-spacing:0; font-size:18px; } .verdict .md, .verdict p { color:#fff; margin:6px 0; }
+  .verdict .note { color:#ffffffd0; }
   .cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:760px){ .cols{grid-template-columns:1fr;} }
   .notes-list { margin:8px 0 0; padding:0; list-style:none; } .notes-list li { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; font-size:13.5px; padding:6px 8px; background:var(--wash); border-radius:10px; margin-bottom:6px; }
   .notes-list button { padding:0 6px; background:none; color:var(--muted); border:none; box-shadow:none; font-size:16px; line-height:1.2; } .notes-list button:hover { color:var(--risk-hi); transform:none; box-shadow:none; }
@@ -126,12 +134,9 @@
     <div id="log"></div>
     <div class="card">
       <div class="bar">
-        <input type="text" id="msg" placeholder="Barcode, product name, ingredient list, recipe, or a question like 'are seed oils bad?'">
-        <input type="file" id="photo" accept="image/*" hidden>
-        <button class="ghost" id="photoBtn" title="Attach a photo of a label or barcode">Photo</button>
+        <input type="text" id="msg" placeholder="Enter a barcode, or ask a question like 'are seed oils bad?'">
         <button id="send">Check</button>
       </div>
-      <p class="note" id="attached" style="margin:6px 0 0"></p>
     </div>
   </section>
 </main>
@@ -143,7 +148,6 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 // ---- Profile: the source of truth is this browser (localStorage), sent with every request ----
 let profile = JSON.parse(localStorage.getItem("ic_profile") || "{}");
 let sessionId = localStorage.getItem("ic_session") || null;
-let photoB64 = null;
 ALLERGENS.forEach(a => $("#allergens").insertAdjacentHTML("beforeend", `<label class="row"><input type="checkbox" data-allergen="${a}"> ${a[0].toUpperCase() + a.slice(1)}</label>`));
 function paintProfile() {
   document.querySelectorAll("[data-k]").forEach(el => el.checked = !!profile[el.dataset.k]);
@@ -166,17 +170,6 @@ $("#noteAdd").onclick = addNote;
 $("#noteIn").onkeydown = e => { if (e.key === "Enter") addNote(); };
 $("#notesList").onclick = e => { const b = e.target.closest("[data-rm]"); if (!b) return; profile.notes = noteLines().filter((_, i) => i !== +b.dataset.rm).join("\n"); saveProfile(); paintNotes(); };
 paintProfile();
-
-// ---- Photo ----
-$("#photoBtn").onclick = () => $("#photo").click();
-$("#photo").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  const bmp = await createImageBitmap(f); const scale = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas"); c.width = bmp.width * scale; c.height = bmp.height * scale;
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  photoB64 = c.toDataURL("image/jpeg", 0.85).split(",")[1];
-  $("#attached").textContent = "Photo attached: " + f.name;
-};
 
 // ---- Flags: risks in red shades, benefits in green ----
 const KIND = {
@@ -210,7 +203,7 @@ function md(text) {
   const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   const out = []; let list = false;
   for (const raw of String(text || "").split(/\r?\n/)) {
-    const line = raw.trim(), li = /^(?:[-*\u2022])\s+(.*)/.exec(line), h = /^#{1,4}\s+(.*)/.exec(line);
+    const line = raw.trim(), li = /^(?:[-*•])\s+(.*)/.exec(line), h = /^#{1,4}\s+(.*)/.exec(line);
     if (li) { if (!list) { out.push("<ul>"); list = true; } out.push(`<li>${inline(li[1])}</li>`); continue; }
     if (list) { out.push("</ul>"); list = false; }
     if (h) out.push(`<h4>${inline(h[1])}</h4>`); else if (line) out.push(`<p>${inline(line)}</p>`);
@@ -220,13 +213,13 @@ function md(text) {
 }
 function headline(reply) {
   const paras = String(reply || "").split(/\n\s*\n/).map(p => p.trim()).filter(p => p && !/^data source/i.test(p) && !/^#/.test(p));
-  const first = (paras[0] || "").replace(/^[-*\u2022]\s+/, "");
+  const first = (paras[0] || "").replace(/^[-*•]\s+/, "");
   if (first.length <= 320) return first;
   const sentences = first.match(/[^.!?]+[.!?]+/g) || [first];
   return sentences.slice(0, 2).join(" ").trim();
 }
 
-// ---- One answer card: banner, takeaway, ingredient table, options ----
+// ---- One answer card: banner, takeaway, ingredient table ----
 function renderProduct(p, reply) {
   const rows = p.findings.map(f => {
     const gs = groups(f.flags);
@@ -234,35 +227,37 @@ function renderProduct(p, reply) {
     const euCard = eu ? `<div class="fd good" style="background:var(--wash);border-color:var(--line)"><span class="type">EU</span><b style="color:var(--blue-dark)">EU authorisation</b>${esc(eu[0])}<div class="src">Source: ${link((f.sources || []).find(x => /food-feed|europa/.test(x)) || "EU Union list of food additives")}</div></div>` : "";
     const name = cap(f.ingredient), also = f.matched_as && cap(f.matched_as) !== name ? `<div class="note" style="margin-left:14px">${esc(cap(f.matched_as))}</div>` : "";
     const take = f.takeaway || "";
-    const head = `<tr class="ing"><td><span class="chev">\u203a</span><b>${esc(name)}</b>${also}</td>
+    const head = `<tr class="ing"><td><span class="chev">›</span><b>${esc(name)}</b>${also}</td>
       <td>${gs.length ? gs.map(pillFor).join("") : '<span class="pill quiet">No flag</span>'}</td>
-      <td class="${take ? "" : "dim"}">${esc(take || "\u2014")}</td></tr>`;
+      <td class="${take ? "" : "dim"}">${esc(take || "—")}</td></tr>`;
     const body = `<tr class="det"><td colspan="3">${gs.map(g => g.items.map(x => cardFor(x, g, take)).join("")).join("")}${euCard}${!gs.length && !eu ? '<p class="full dim">No strong evidence found.</p>' : ""}</td></tr>`;
     return head + body;
   }).join("");
-  const opts = p.alternatives.length ? `<div class="sec"><h2>Same-category options</h2><p class="hint">Ranked by fewer flagged concerns and no profile conflicts. Their ingredients are checked against the same EU sources and systematic reviews as above; ingredients that could not be researched are noted. Options are not rated for nutrition. Click a flag for detail.</p><div class="opts">` +
-    p.alternatives.map(a => { const gs = groups(a.flags);
-      return `<div class="opt"><div class="t">${esc(a.name)}</div><div class="note">${esc(a.barcode)} \u00b7 ${a.ingredient_count} ingredients</div>
-      <ul class="why">${(a.why || []).map(w => `<li>${esc(w)}</li>`).join("")}</ul>
-      <div>${gs.length ? gs.map(pillFor).join("") : '<span class="pill clean">No flags</span>'}</div>${(a.unresearched || []).length ? `<div class="note">${a.unresearched.length} ingredient${a.unresearched.length > 1 ? "s" : ""} not researched</div>` : ""}
-      <div class="od">${gs.map(g => g.items.map(x => cardFor(x, g)).join("")).join("")}</div></div>`; }).join("") + "</div></div>" : "";
-  const swaps = p.swaps.length ? `<div class="sec"><h2>Possible swaps</h2><div class="opts">` + p.swaps.map(s => `<div class="opt"><div class="t">${esc(s.original)} \u2192 ${esc(s.replacement)}</div><div class="note">${esc(s.why)}</div></div>`).join("") + "</div></div>" : "";
   const conflict = p.findings.some(f => f.flags.some(x => x.kind === "profile_conflict"));
   return `<div class="card fade"><div class="banner"><span class="tag">Product resolved</span><span class="src">${esc(p.resolved || p.source)}</span>${conflict ? '<span class="tag conflict">Conflicts with your profile</span>' : ""}</div>
     ${p.notes.length ? `<div class="banner-notes">${p.notes.map(n => `<div>${esc(n)}</div>`).join("")}</div>` : ""}
     <h2>Ingredient breakdown</h2><p class="hint">Click a row or a flag to see what the evidence says.</p>
     <table><tr><th>Ingredient</th><th>Flags</th><th>Evidence</th></tr>${rows}</table>
-    ${p.not_researched.length ? `<p class="note">Not researched (limit reached): ${p.not_researched.map(esc).join(", ")}</p>` : ""}${opts}${swaps}</div>`;
+    ${p.not_researched.length ? `<p class="note">Not researched (limit reached): ${p.not_researched.map(esc).join(", ")}</p>` : ""}</div>`;
+}
+function bullets(text, papers) {
+  const lines = String(text || "").split(/\r?\n/).map(l => l.trim().replace(/^[-*•]\s*/, "")).filter(Boolean);
+  if (!lines.some(l => l.includes("|"))) return `<div class="md">${md(text)}</div>`;
+  return "<ul class=\"evid\">" + lines.map(l => {
+    const [finding, ...rest] = l.split("|").map(x => x.trim());
+    const limit = rest.find(x => /^limit:/i.test(x)), src = rest.find(x => !/^limit:/i.test(x)) || "";
+    const eu = /^EU(?:$|\s)/i.test(src) || /^EU:/i.test(finding);
+    return `<li><div>${esc(finding.replace(/\s*\(?PMID[:\s]*\d+\)?/gi, "").replace(/\s+([.,;])/g, "$1"))}</div>${limit ? `<div class="limit"><b>Limit</b> ${esc(limit.replace(/^limit:\s*/i, ""))}</div>` : ""}${eu ? '<span class="chip">EU</span>' : ""}</li>`;
+  }).join("") + "</ul>";
 }
 function renderDebate(d, reply) {
-  const side = (t, c) => `<div class="card"><h2>${t}</h2><div class="md">${md(c.argument)}</div>${c.pmids.map(id => `<div><a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">PMID ${id}</a> <span class="tierbadge">Review</span> <span class="note">${esc(d.papers[id] || "")}</span></div>`).join("")}</div>`;
+  const side = (t, c, cls) => `<div class="card ${cls}"><h2>${t}</h2>${bullets(c.argument, d.papers)}${c.pmids.length ? `<div class="srcs"><b>Sources</b>${c.pmids.map(id => `<div><a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">PMID ${id}</a> <span class="note">${esc(d.papers[id] || "")}</span></div>`).join("")}</div>` : ""}</div>`;
   const v = d.verdict;
-  return `<div class="card fade"><div class="banner"><span class="tag">Evidence source</span><span class="src">PubMed systematic reviews and meta-analyses, plus EU opinions where they exist</span></div>
-    <div class="name">${esc(d.claim)}</div><div class="md">${md(reply)}</div>
-    <h2 style="margin-top:14px">EU position</h2><p class="full">${esc(d.eu_position || "")}</p></div>
-    <div class="cols">${side("Evidence for", d.for)}${side("Evidence against", d.against)}</div>
-    <div class="card"><h2>Judge: ${esc(v.conclusion.replace("_"," "))}</h2>${esc(v.summary)}
-    <div class="note">Strength for ${v.for_strength}/4, against ${v.against_strength}/4. Reasoning inspected: ${d.reasoning_inspected ? "yes" : "no"}. Cherry-picking check: ${esc(v.cherry_picking)}</div></div>`;
+  return `<div class="debate fade"><div class="debate-q">${esc(d.claim.charAt(0).toUpperCase() + d.claim.slice(1))}</div>
+    <div class="debate-src">PubMed systematic reviews and meta-analyses, plus EU opinions where they exist</div>
+    <div class="cols">${side("Evidence for", d.for, "for")}${side("Evidence against", d.against, "against")}</div>
+    <div class="card verdict"><h2>Final answer: ${esc(v.conclusion.replace("_"," "))}</h2><p>${esc(v.summary.replace(/\s*\(?PMIDs?[:\s]*[\d,\s]*(?:PMID[:\s]*\d+[,\s]*)*\)?/gi, "").replace(/\s+([.,;])/g, "$1"))}</p>
+    <div class="note">Strength for ${v.for_strength}/4, against ${v.against_strength}/4. Cherry-picking check: ${esc(v.cherry_picking)}</div></div></div>`;
 }
 function renderChoice(opts) {
   return `<div class="card fade"><h2>Which product?</h2>${opts.map(o => `<div><a href="#" data-pick="${esc(o.code)}">${esc(o.product_name)}</a> <span class="note">${esc(o.code)}</span></div>`).join("")}</div>`;
@@ -280,13 +275,13 @@ function add(cls, html) { const d = document.createElement("div"); d.className =
 
 async function send(text) {
   const message = text ?? $("#msg").value.trim();
-  if (!message && !photoB64) return;
-  add("msg user", esc(message || "(photo)"));
+  if (!message) return;
+  add("msg user", esc(message));
   $("#msg").value = ""; $("#send").disabled = true;
-  const wait = add("note", "Checking sources&hellip; a first lookup can take up to a minute.");
+  const wait = add("note", "Checking sources&hellip; a first lookup can take a couple of minutes.");
   try {
     const res = await fetch("/api/chat", { method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ message, session_id: sessionId, profile, image_b64: photoB64 }) });
+      body: JSON.stringify({ message, session_id: sessionId, profile }) });
     const r = await res.json(); wait.remove();
     sessionId = r.session_id; localStorage.setItem("ic_session", sessionId);
     if (r.profile_changed) { profile = r.profile; saveProfile(); paintProfile(); }
@@ -296,7 +291,7 @@ async function send(text) {
     if (r.needs_choice) add("", renderChoice(r.needs_choice));
     add("", renderTrace(r));
   } catch (e) { wait.remove(); add("msg bot", "The request failed: " + esc(e.message)); }
-  photoB64 = null; $("#attached").textContent = ""; $("#photo").value = ""; $("#send").disabled = false;
+  $("#send").disabled = false;
 }
 $("#send").onclick = () => send();
 $("#msg").onkeydown = e => { if (e.key === "Enter") send(); };
@@ -306,8 +301,8 @@ log.onclick = e => {
   const pick = e.target.closest("[data-pick]"); if (pick) { e.preventDefault(); send(pick.dataset.pick); return; }
   const pl = e.target.closest(".pill[data-g]");
   if (pl) {
-    const row = pl.closest("tr.ing"), opt = pl.closest(".opt");
-    const holder = row ? row.nextElementSibling : opt.querySelector(".od");
+    const row = pl.closest("tr.ing");
+    const holder = row.nextElementSibling;
     const mine = [...holder.querySelectorAll(`.fd[data-g="${pl.dataset.g}"]`)];
     const wasFocused = holder.classList.contains("open") && mine.length && mine[0].classList.contains("focus");
     holder.querySelectorAll(".fd").forEach(b => { b.classList.remove("focus"); b.classList.toggle("dimmed", b.dataset.g !== pl.dataset.g); });

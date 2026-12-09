@@ -64,11 +64,6 @@ class OpenFoodFacts:
         r = self.http.get("https://search.openfoodfacts.org/search", {"q": query, "page_size": n, "fields": "code,product_name"})
         return r.json().get("hits", []) if r else []
 
-    def category(self, category_tag: str, n: int = 20) -> list[dict]:
-        r = self.http.get(f"https://{self.host}/api/v2/search", {
-            "categories_tags_en": category_tag.removeprefix("en:").replace("-", " "),
-            "page_size": n, "fields": self.FIELDS, "sort_by": "popularity_key"})
-        return r.json().get("products", []) if r else []
 
 
 _KEEP = re.compile(r"abstract|summary|conclusion|acceptable daily|adi|recommendation|safety", re.IGNORECASE)

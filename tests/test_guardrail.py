@@ -29,7 +29,7 @@ def test_directive_advice_is_blocked_with_feedback(reply):
         "This conflicts with your nut allergy.",
         "EU rules require manufacturers to list allergens on the label.",
         "Some reviews link high intake to concerns; the evidence is mixed.",
-        "You may want to compare this with the alternatives below.",
+        "You may want to compare this with the evidence below.",
     ],
 )
 def test_advice_only_language_passes(reply):
@@ -124,7 +124,7 @@ def test_the_judge_sees_the_users_question_so_it_can_tell_facts_from_advice():
     assert "factual" in seen["system"].lower() and "should i" in seen["system"].lower()
 
 
-def test_the_judge_prompt_allows_evidence_wording_and_returned_swaps():
+def test_the_judge_prompt_allows_evidence_wording():
     from ingredient_checker.guardrail import _JUDGE_SYSTEM
 
-    assert "evidence suggests limiting" in _JUDGE_SYSTEM and "swaps" in _JUDGE_SYSTEM
+    assert "evidence suggests limiting" in _JUDGE_SYSTEM and "swaps" not in _JUDGE_SYSTEM

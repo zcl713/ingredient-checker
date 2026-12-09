@@ -1,17 +1,17 @@
 # Ingredient Checker
 
-A personal agent that breaks down what is in a food (and, later, cosmetic) product, reports what the evidence says about each ingredient, and suggests healthier options, tailored to the user's saved constraints.
+A personal agent that breaks down what is in a food or drink product and reports what the evidence says about each ingredient, tailored to the user's saved constraints. It also fact-checks health claims.
 
 ## Language
 
 ### What is checked
 
 **Product**:
-The food or cosmetic item the user is checking, identified by barcode, name, photo, or retailer page.
+The food or drink item the user is checking, identified by barcode, name, or a pasted ingredient list.
 _Avoid_: Item, SKU
 
 **Ingredient**:
-One component of a **Product** or recipe after its **Label name** has been matched to a single official EU record.
+One component of a **Product** after its **Label name** has been matched to a single official EU record.
 _Avoid_: Substance, component
 
 **Label name**:
@@ -21,7 +21,7 @@ _Avoid_: Alias, raw ingredient
 ### Who it is for
 
 **Profile**:
-The user's saved constraints (vegan, nut allergy, seed-oil-free, pregnancy, sensitive skin) applied to every answer and remembered between turns.
+The user's saved constraints (vegan, nut allergy, seed-oil-free, pregnancy) applied to every answer and remembered between turns.
 _Avoid_: Preferences, settings
 
 ### What the evidence says

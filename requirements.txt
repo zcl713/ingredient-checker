@@ -5,3 +5,4 @@ uvicorn
 httpx
 pydantic
 google-cloud-aiplatform
+tenacity  # litellm needs it to back off and retry when Vertex answers 429

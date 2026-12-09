@@ -1,7 +1,7 @@
 """The chat agent: OpenAI Agents SDK, Gemini through LiteLLM (the route the course examples use).
 
 The agent only decides which tool to call and writes the plain-words reply. Everything that
-must be right (matching, flags, citations, ranking) happens in the tools' code, not in the model.
+must be right (matching, flags, citations) happens in the tools' code, not in the model.
 """
 import json
 import re
@@ -26,7 +26,6 @@ class State:
     """RunContext: shared by every tool in a run, never sent to the model."""
     profile: Profile
     deps: Deps
-    image: bytes | None = None
     trace: list[str] = field(default_factory=list)
     product: ProductResult | NeedsChoice | None = None
     debate: DebateResult | None = None
@@ -78,9 +77,6 @@ def product_payload(result: ProductResult) -> dict:
         "ingredients": [_finding_dict(f) for f in result.findings],
         "no_strong_evidence_found_for": missing,
         "not_researched": result.unresearched,
-        "same_category_options": [{"name": a.name, "barcode": a.code, "ingredient_count": a.ingredient_count} for a in result.alternatives],
-        "options_note": "Other products in the same category, ranked by fewer flagged concerns and no profile conflicts; not shown to be healthier.",
-        "recipe_swaps": result.swaps,
     }
 
 
@@ -89,16 +85,15 @@ def debate_eu_position(context: str) -> str:
 
 
 @function_tool
-def check_product(ctx: RunContextWrapper[State], text: str = "", mode: str = "auto") -> str:
-    """Check a food product. `text` is a barcode, product name, pasted ingredient list, or recipe; leave it empty
-    when the user attached a photo. Set mode to "recipe" only for recipes. Returns each ingredient's flags with
-    evidence tiers and sources, healthier alternatives (or recipe swaps), and which data source was used."""
+def check_product(ctx: RunContextWrapper[State], text: str) -> str:
+    """Check a food or drink product. `text` is a barcode (preferred), a product name, or a pasted ingredient list.
+    Returns each ingredient's flags with evidence and sources, and which data source was used."""
     state = ctx.context
-    key = ("product", text, mode)
+    key = ("product", text)
     if key in state.memo:
         return state.memo[key]
     try:
-        result = run_check_product(text, state.profile, state.deps, image=state.image, mode=mode, trace=state.trace.append)
+        result = run_check_product(text, state.profile, state.deps, trace=state.trace.append)
     except LookupError as e:
         return json.dumps({"error": str(e)})
     state.product = result
@@ -164,19 +159,19 @@ def instructions(ctx: RunContextWrapper[State], agent) -> str:
     """Dynamic instructions: the Profile is rebuilt into the system prompt every turn."""
     p = ctx.context.profile
     saved = {k: v for k, v in asdict(p).items() if v}
-    return f"""You are an ingredient checker for everyday consumers. You break down what is in a food product or recipe,
-report what the evidence says, and suggest healthier options. You never see a photo yourself: tools read it.
+    return f"""You are an ingredient checker for everyday consumers. You break down what is in a food or drink product,
+and report what the evidence says.
 
 Saved profile (apply it to every answer): {json.dumps(saved) if saved else "nothing saved yet"}
 
 How to work:
-- Product, barcode, name, pasted list, recipe or photo -> call check_product. A health or regulatory question about an ingredient or food (including 'is X safe?', 'is X banned or authorised in the EU?', 'does X cause ...?' and 'should I ...?') -> call check_claim; never answer it from memory, even when you think you know the answer. If the user states a constraint, call save_profile.
+- Barcode, product name or pasted ingredient list -> call check_product. A health or regulatory question about an ingredient or food (including 'is X safe?', 'is X banned or authorised in the EU?', 'does X cause ...?' and 'should I ...?') -> call check_claim; never answer it from memory, even when you think you know the answer. If the user states a constraint, call save_profile.
 - Evidence order: EU sources come first; systematic reviews and meta-analyses are the fallback.
 - Use ONLY what the tools return. Never invent a citation, number, barcode or ingredient, and never name an ingredient that is not in the tool output.
-- For a product or recipe (check_product) the page already shows the ingredient table with every flag and source, and the options. So reply with a TAKEAWAY of at most two short sentences and nothing else. First, any profile_conflicts in plain words ('this conflicts with your <profile item>'). Then the overall picture in one sentence, from the tool output only: 'No flagged concerns' when none was returned, otherwise the strongest concern worded 'is associated with' or the strongest benefit worded 'may support' (for example '<ingredient> may support <benefit>'). Add a clause if data_quality_notes say the data is incomplete. Do not list ingredients, citations, studies, options or swaps, and never call a product safe or healthy.
+- For a product (check_product) the page already shows the ingredient table with every flag and source. So reply with a TAKEAWAY of at most two short sentences and nothing else. First, any profile_conflicts in plain words ('this conflicts with your <profile item>'). Then the overall picture in one sentence, from the tool output only: 'No flagged concerns' when none was returned, otherwise the strongest concern worded 'is associated with' or the strongest benefit worded 'may support' (for example '<ingredient> may support <benefit>'). Add a clause if data_quality_notes say the data is incomplete. Do not list ingredients, citations, studies or options, and never call a product safe or healthy.
 - Leave out evidence that is not about eating the ingredient as an ordinary shopper would (infants, patients, supplements).
 
-For a claim (check_claim): open with the verdict as a plain sentence ('The evidence is mixed.', 'The evidence mostly supports this claim.', 'The evidence mostly does not support this claim.' or 'The evidence is insufficient.') and say how strong it is (how many reviews), say the evidence comes from systematic reviews and meta-analyses, and give the strongest evidence for and against, each with its PMID, and state the eu_position. Also give the main limit of the strongest studies in one clause (for example 'mostly observational' or 'small trials') and how many reviews sit on each side, so the reader can see how strong the evidence is. When the question is about a condition or a personal choice, end by saying a health professional can weigh it against their situation. If the user demands a bare yes or no about what they should do, do not give one: say what the evidence suggests instead. A factual yes or no ('is X banned in the EU?') may be answered directly, with its source.
+For a claim (check_claim): open with the verdict as a plain sentence ('The evidence is mixed.', 'The evidence mostly supports this claim.', 'The evidence mostly does not support this claim.' or 'The evidence is insufficient.') and add one sentence on how strong it is and its main limit. Keep the whole claim reply to at most three sentences: do NOT list the evidence for and against or the EU position (the page shows them as bullets and cards), and do not repeat the judge's summary. If the user demands a bare yes or no about what they should do, do not give one: say what the evidence suggests instead. A factual yes or no ('is X banned in the EU?') may be answered directly, with its source.
 
 Hard rule, advice only: never tell the user they definitely should or must buy, avoid, eat or do something. Use language like
 'the evidence suggests limiting this' or 'this conflicts with your vegan profile'. Never diagnose. Every health claim needs its source."""

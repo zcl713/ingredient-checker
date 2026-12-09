@@ -3,7 +3,7 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
-from ingredient_checker.llm import LLM, LabelReading, RecipeIngredients
+from ingredient_checker.llm import LLM, IngredientNames
 from ingredient_checker.models import IngredientList
 
 OFF_ALLERGEN_IDS = {
@@ -26,7 +26,7 @@ class NeedsChoice:
 
 
 def valid_barcode(text: str) -> bool:
-    """GS1 check digit, so a misread photo is caught instead of looked up."""
+    """GS1 check digit, so a mistyped barcode is caught instead of looked up."""
     if not re.fullmatch(r"\d{8}|\d{12,14}", text):
         return False
     digits = [int(c) for c in text]
@@ -53,13 +53,53 @@ _CLASS_ONLY = re.compile(r"^(?:colou?rs?|colou?rings?|acids?|acidity regulators?
                          r"thickeners?|raising agents?|gelling agents?|humectants?|firming agents?|acidulants?)$", re.IGNORECASE)
 
 
+# Processing words and stray letters that parentheses leave behind: "cocoa (dutched)", "vitamins (A, C, E)".
+DESCRIPTORS = {"dutched", "alkalized", "alkalised", "roasted", "toasted", "ground", "unbleached", "bleached", "enriched", "fortified", "refined",
+               "unrefined", "organic", "non-gmo", "raw", "dried", "powdered"}
+_LETTERS = re.compile(r"[A-K](?:\s*(?:,|and|&)\s*[A-K])*", re.IGNORECASE)
+_EGG_MODIFIERS = {"whole", "fresh", "dried", "dry", "powdered", "liquid", "pasteurized", "pasteurised"}
+
+
+def _tidy(parts: list[str]) -> list[str]:
+    out, vitamins = [], False
+    for p in parts:
+        if re.fullmatch(r"vitamins?", p, re.IGNORECASE):
+            vitamins = True  # "vitamins (A, C, E)": the letters that follow are the vitamins
+            continue
+        first = re.fullmatch(r"vitamins?\s+([A-K])", p, re.IGNORECASE)
+        if first:
+            out.append(f"Vitamin {first.group(1).upper()}")
+            vitamins = True  # "vitamins A, C and E": the letters that follow are vitamins too
+            continue
+        if _LETTERS.fullmatch(p):
+            if vitamins:
+                out += [f"Vitamin {x.upper()}" for x in re.split(r"\s*(?:,|and|&)\s*", p, flags=re.IGNORECASE)]
+            continue  # a lone letter says nothing on its own
+        vitamins = False
+        if p.casefold() not in DESCRIPTORS:
+            out.append(p)
+    return out
+
+
+def _merge_eggs(parts: list[str]) -> list[str]:
+    """Egg whites and whole eggs are one ingredient to a shopper, so they get one row."""
+    def is_egg(p):
+        words = [w for w in p.casefold().split() if w not in _EGG_MODIFIERS]
+        return bool(re.fullmatch(r"eggs?( (whites?|yolks?))?", " ".join(words)))
+    eggs = [i for i, p in enumerate(parts) if is_egg(p)]
+    if len(eggs) < 2:
+        return parts
+    return [("eggs" if i == eggs[0] else p) for i, p in enumerate(parts) if i not in eggs[1:]]
+
+
 def split_ingredients(text: str) -> list[str]:
     text = _PREFIX.sub("", text)
     text = _STOP.sub("", text)
     text = re.sub(r"\d+(?:[.,]\d+)?\s*%", "", text)  # percentages, including decimal commas
     text = re.sub(r"[()\[\]{}]", ",", text)           # nested lists become flat items
-    parts = (_CONTAINS.sub("", _CLASS_PREFIX.sub("", p.strip(" .;:\n\t"))) for p in re.split(r"[,;]|\.\s", text))  # a full stop ends an item too
-    return [p for p in parts if p and not _CLAIM.match(p) and not _CLASS_ONLY.match(p)]
+    text = re.sub(r"\b([A-Za-z])\.\s+(?=[A-Za-z])", "\\1.\u00a7", text)  # "S. thermophilus" is one name: mark the gap so it does not split
+    parts = (_CONTAINS.sub("", _CLASS_PREFIX.sub("", p.strip(" .;:\n\t"))).replace("\u00a7", " ") for p in re.split(r"[,;]|\.\s", text))  # a full stop ends an item too
+    return _merge_eggs(_tidy([p for p in parts if p and not _CLAIM.match(p) and not _CLASS_ONLY.match(p)]))
 
 
 def _best_text(product: dict) -> tuple[str, str, list[str]]:
@@ -84,7 +124,7 @@ def _translator(llm: LLM):
     def translate(names: list[str]) -> list[str]:
         out = llm.structured(
             "Translate these food ingredient names to English, one output item per input item, same order. "
-            "Keep E-numbers as they are.", chr(10).join(names), RecipeIngredients).ingredients
+            "Keep E-numbers as they are.", chr(10).join(names), IngredientNames).ingredients
         return out if len(out) == len(names) else names  # never lose items to a bad translation
     return translate
 
@@ -100,7 +140,6 @@ def _from_product(product: dict, source: str, translate=None) -> IngredientList:
         label_names=names,
         product_name=product.get("product_name"),
         allergens_declared=[OFF_ALLERGEN_IDS[t] for t in product.get("allergens_tags", []) if t in OFF_ALLERGEN_IDS],
-        category_tags=product.get("categories_tags", []),
         notes=notes,
     )
 
@@ -108,14 +147,14 @@ def _from_product(product: dict, source: str, translate=None) -> IngredientList:
 def _by_barcode(barcode: str, off: OpenFoodFactsLike, llm: LLM | None = None) -> IngredientList:
     product = off.product(barcode)
     if not product:
-        raise LookupError(f"Barcode {barcode} is not in Open Food Facts. Please paste the ingredient list or send a photo of the label.")
+        raise LookupError(f"Barcode {barcode} is not in Open Food Facts. Please try the product name or paste the ingredient list.")
     return _from_product(product, f"Open Food Facts barcode {barcode} ({product.get('product_name', 'unnamed')})", _translator(llm) if llm else None)
 
 
 def _by_name(query: str, off: OpenFoodFactsLike, llm: LLM | None = None) -> IngredientList | NeedsChoice:
     hits = [h for h in off.search(query, 5) if h.get("code")]
     if not hits:
-        raise LookupError(f"No product found for '{query}'. Please paste the ingredient list or send a photo.")
+        raise LookupError(f"No product found for '{query}'. Please try another name, a barcode, or paste the ingredient list.")
     exact = [h for h in hits if h.get("product_name", "").casefold() == query.casefold()]
     chosen = exact[0] if len(exact) == 1 else hits[0] if len(hits) == 1 else None
     if chosen is None:
@@ -125,37 +164,15 @@ def _by_name(query: str, off: OpenFoodFactsLike, llm: LLM | None = None) -> Ingr
     return result
 
 
-_RECIPE = re.compile(r"\b\d+\s?(?:g|kg|ml|l|cups?|tbsp|tsp|oz|lb|cloves?)\b", re.IGNORECASE)
-
-
-def resolve(text: str | None, *, off: OpenFoodFactsLike, llm: LLM, image: bytes | None = None, mode: str = "auto") -> IngredientList | NeedsChoice:
-    """Resolve a barcode, product name, pasted list, recipe, or photo into an IngredientList."""
-    if image is not None:
-        reading = llm.structured(
-            "Read this food or drink product photo. Return the barcode digits if a barcode is visible, "
-            "the ingredient list text if a label is visible, and the product name and brand if you can see them. "
-            "Use null for anything you cannot read. Never guess digits.",
-            "What does this photo show?", LabelReading, image=image)
-        if reading.barcode and valid_barcode(reading.barcode):
-            result = _by_barcode(reading.barcode, off, llm)
-            result.source = "photo: barcode read, " + result.source
-            return result
-        if reading.ingredients_text:
-            return IngredientList("photo: label text read by the vision model", split_ingredients(reading.ingredients_text), reading.product_name)
-        if reading.product_name:
-            return _by_name(reading.product_name, off, llm)
-        raise LookupError("I could not read a barcode, label, or product name in that photo. Try a clearer photo, or paste the ingredients.")
-
+def resolve(text: str | None, *, off: OpenFoodFactsLike, llm: LLM) -> IngredientList | NeedsChoice:
+    """Resolve a barcode, a product name or a pasted ingredient list into an IngredientList."""
     text = (text or "").strip()
     if not text:
-        raise LookupError("Nothing to check. Send a barcode, product name, ingredient list, recipe, or photo.")
+        raise LookupError("Nothing to check. Send a barcode, a product name or an ingredient list.")
     if valid_barcode(text):
         return _by_barcode(text, off, llm)
     if re.fullmatch(r"\d{8,14}", text):
-        raise LookupError(f"{text} does not look like a valid barcode (the check digit fails). Please re-type it or send a photo.")
-    if mode == "recipe" or (mode == "auto" and (len(_RECIPE.findall(text)) >= 2 or text.count("\n") >= 3)):
-        out = llm.structured("Extract the ingredients from this recipe as plain ingredient names, without quantities or preparation words.", text, RecipeIngredients)
-        return IngredientList("recipe, split by the model", out.ingredients)
+        raise LookupError(f"{text} does not look like a valid barcode (the check digit fails). Please re-type it.")
     if _PREFIX.match(text) or "," in text or ";" in text:
         return IngredientList("pasted list", split_ingredients(text))
     return _by_name(text, off, llm)
