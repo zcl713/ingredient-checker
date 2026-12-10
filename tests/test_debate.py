@@ -107,3 +107,58 @@ def test_a_summary_that_still_breaks_the_rule_after_retries_is_replaced_by_a_neu
 
     result = run_debate("Are seed oils bad?", Reviews(), Stubborn())
     assert "should" not in result.verdict.summary.lower()
+
+
+class Sorting(FakeLLM):
+    """Both debaters write one bullet each, but the 'for' side's bullet actually opposes the claim."""
+
+    def __init__(self, stances):
+        super().__init__()
+        self.stances = stances
+
+    def reasoned(self, system, user, effort="high"):
+        side = "for" if "the for side" in system else "against"
+        pmid = "111" if side == "for" else "222"
+        return f"- A finding from the {side} column | Limit: small | PMID {pmid}", "thoughts"
+
+    def structured(self, system, user, schema, effort="low", image=None):
+        from ingredient_checker.llm import Stance, StanceCheck
+        if schema is StanceCheck:
+            return StanceCheck(items=[Stance(id=i, position=p) for i, p in self.stances.items()])
+        return super().structured(system, user, schema, effort)
+
+
+class TwoReviews(Reviews):
+    def search(self, term, n=5):
+        from ingredient_checker.evidence import Paper
+        return [Paper("111", "r1", "a"), Paper("222", "r2", "b")]
+
+
+def test_a_finding_in_the_wrong_column_is_moved_to_the_side_it_supports():
+    result = run_debate("Are seed oils bad?", TwoReviews(), Sorting({"for-0": "opposes", "against-0": "opposes"}))
+    assert "against column" in result.against_case.argument and "for column" in result.against_case.argument
+    assert "for column" not in result.for_case.argument
+    assert result.moved == 1 and result.side_checked
+
+
+def test_findings_that_are_in_the_right_column_stay_and_unclear_ones_stay_too():
+    result = run_debate("Are seed oils bad?", TwoReviews(), Sorting({"for-0": "supports", "against-0": "unclear"}))
+    assert "for column" in result.for_case.argument and "against column" in result.against_case.argument
+    assert result.moved == 0
+
+
+def test_the_pmids_follow_the_findings_when_they_move():
+    result = run_debate("Are seed oils bad?", TwoReviews(), Sorting({"for-0": "opposes", "against-0": "opposes"}))
+    assert result.for_case.pmids == [] and result.against_case.pmids == ["111", "222"]
+
+
+def test_a_failed_side_check_leaves_the_cases_alone_and_says_so():
+    class Broken(Sorting):
+        def structured(self, system, user, schema, effort="low", image=None):
+            from ingredient_checker.llm import StanceCheck
+            if schema is StanceCheck:
+                raise RuntimeError("boom")
+            return super().structured(system, user, schema, effort)
+
+    result = run_debate("Are seed oils bad?", TwoReviews(), Broken({}))
+    assert not result.side_checked and result.moved == 0 and "for column" in result.for_case.argument

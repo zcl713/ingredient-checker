@@ -75,6 +75,24 @@ class Case(BaseModel):
     pmids: list[str]
 
 
+class NoteConflict(BaseModel):
+    note: str        # the user's note, as written
+    ingredient: str  # the label name that conflicts with it, exactly as listed
+
+
+class NoteConflicts(BaseModel):
+    items: list[NoteConflict]
+
+
+class Stance(BaseModel):
+    id: str        # "for-0": the first finding written for the 'for' side
+    position: str  # supports | opposes | unclear: where the finding stands on the claim as worded
+
+
+class StanceCheck(BaseModel):
+    items: list[Stance]
+
+
 class Verdict(BaseModel):
     """The judge's scored result for a Claim."""
     summary: str

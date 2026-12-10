@@ -10,6 +10,7 @@ from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.intake import NeedsChoice, OpenFoodFactsLike, resolve
 from ingredient_checker.llm import LLM
 from ingredient_checker.matching import Matcher
+from ingredient_checker.profile_notes import apply_notes
 from ingredient_checker.models import IngredientFinding, IngredientList, Profile
 
 MAX_EVIDENCE = 30  # ingredients researched per product, additives first
@@ -46,7 +47,7 @@ def _worth_researching(f: IngredientFinding) -> bool:
 
 def research_one(f: IngredientFinding, deps: Deps, profile: Profile) -> IngredientFinding:
     """Look one ingredient up in the evidence, once: the same ingredient in another product comes from the cache."""
-    key = (f.label_name.casefold().strip(), json.dumps(asdict(profile), sort_keys=True))  # the profile decides which flags it carries
+    key = (f.label_name.casefold().strip(), json.dumps({k: v for k, v in asdict(profile).items() if k != "notes"}, sort_keys=True))  # the profile decides which flags it carries
     if key not in deps.cache:
         deps.cache[key] = find_evidence(f, deps.matcher.match(f.label_name), deps.opinions, deps.reviews, deps.llm)
     return deps.cache[key]
@@ -71,6 +72,7 @@ def check_product(text: str | None, profile: Profile, deps: Deps, *, trace: Call
     with ThreadPoolExecutor(max_workers=6) as pool:
         done = dict(zip((id(f) for f in chosen), pool.map(research, chosen)))
     findings = [done.get(id(f), f) for f in findings]
+    findings = apply_notes(findings, profile.notes, deps.llm)  # after the cached research, so a note never leaks into another user's cached result
     unresearched = [f.label_name for f in order[MAX_EVIDENCE:]]
 
     return ProductResult(ilist, findings, unresearched=unresearched)

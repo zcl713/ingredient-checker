@@ -63,7 +63,7 @@ def _serialize(state: State) -> dict:
     d = state.debate
     if d:
         cases = {k: {"argument": c.argument, "pmids": c.pmids} for k, c in (("for", d.for_case), ("against", d.against_case))}
-        out["debate"] = {"claim": d.claim, **cases, "papers": d.papers, "verdict": d.verdict.model_dump(), "reasoning_inspected": d.reasoning_inspected,
+        out["debate"] = {"claim": d.claim, **cases, "papers": d.papers, "verdict": d.verdict.model_dump(), "reasoning_inspected": d.reasoning_inspected, "moved": d.moved, "moved_texts": d.moved_texts, "side_checked": d.side_checked,
                          "eu_position": debate_eu_position(d.eu_position)}
     return out
 

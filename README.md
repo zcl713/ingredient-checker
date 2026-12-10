@@ -21,9 +21,9 @@ Tests and evals: `python -m pytest` and `python evals/run.py` (add `--llm` for t
 
 First, in the left panel set your profile: tick **Vegan** and the **nuts** allergy. It is saved in your browser.
 
-1. **Barcode against a profile.** Type `3017620422003` and press Check.
-   You should see: the source line "Open Food Facts barcode 3017620422003 (Nutella)"; a note that the English ingredient list looked incomplete and the French list was used and translated; **hazelnuts** flagged as a profile conflict (EU allergen: nuts); **skimmed milk powder** and **whey** flagged as not vegan. Open "Trace" to see the tool calls.
-2. **Claim debate.** Type `Are seed oils bad for you?`.
+1. **Barcode against a profile.** Type `009800895250` (Nutella), `099482522605` (Whole Foods Organic Ketchup), `689544083009` (Fage 5% Greek Yogurt), `855230002009` (Kimchi) and press Check.
+
+2. **Claim debate.** Type `Does excessive sugar intake give you acne?`.
    You should see a "For" and an "Against" column, each citing PubMed systematic reviews (links) with tier 2, a judge verdict with a 0-4 strength for each side, "Reasoning inspected: yes", and a cherry-picking note.
 
 Every reply passes the advice-only guardrail first. The Trace panel shows how many attempts it took.

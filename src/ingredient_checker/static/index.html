@@ -54,31 +54,38 @@
   .headline { font-size:15.5px; margin:0 0 12px; padding:10px 14px; border-left:4px solid var(--blue-2); background:var(--wash); border-radius:0 12px 12px 0; }
   .hint { font-size:12.5px; color:var(--muted); margin:0 0 6px; }
 
-  /* ingredient table */
-  table { width:100%; border-collapse:separate; border-spacing:0; font-size:14px; }
-  th { text-align:left; color:var(--muted); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.07em; padding:6px 10px; }
-  td { padding:9px 10px; border-top:1px solid var(--line); vertical-align:top; }
-  tr.ing { cursor:pointer; transition:background .12s; } tr.ing:hover td { background:#f0f7ff; }
-  tr.ing .chev { display:inline-block; width:14px; color:var(--blue); transition:transform .15s; } tr.ing.open .chev { transform:rotate(90deg); }
-  tr.det { display:none; } tr.det.open { display:table-row; }
-  tr.det td { background:#f7fbff; padding:12px 14px 14px 34px; }
-  .dim { color:var(--muted); }
+  /* label map */
+  .imap { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 6px; }
+  .ichip { font:inherit; font-size:13.5px; font-weight:600; padding:6px 13px; border-radius:99px; border:2px solid transparent; cursor:pointer; line-height:1.25; text-align:left; transition:transform .12s, box-shadow .12s; }
+  .ichip:hover { transform:translateY(-1px); box-shadow:0 3px 10px #0b254026; }
+  .ichip.on { box-shadow:0 0 0 3px #1f6feb55; }
+  .sev-hi { background:var(--risk-hi); color:#fff; } .sev-mid { background:#f6c26b; color:#5a3a00; }
+  .sev-good { background:var(--good-bg); color:#0b7a55; border-color:#7ad6b3; } .sev-none { background:#eef3f9; color:#4a6178; }
+  .ichip.pc { border-color:#7a0f20; box-shadow:0 0 0 2px #fff inset; border-width:3px; }
+  .ichip.unres { background:#fff; color:var(--muted); border:2px dashed #b6c6d8; }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:12px; color:var(--muted); margin:0 0 10px; }
+  .legend .sw { display:inline-block; width:11px; height:11px; border-radius:99px; margin-right:5px; vertical-align:-1px; border:1px solid #0001; }
+  .legend .sw.sev-good { border-color:#7ad6b3; } .legend .sw.sev-none { border-color:#b6c6d8; }
+  .legend .sw.unres { background:#fff; border:1.5px dashed #b6c6d8; }
+  .ipanel { margin-top:10px; padding:14px 16px; border-radius:14px; background:#f7fbff; border:1px solid var(--line); animation:rise .25s ease both; }
+  .ipanel[hidden] { display:none; }
+  .ipanel h3 { margin:0 0 4px; font-size:17px; color:var(--blue-dark); }
+  .ipanel .take { margin:0 0 10px; font-size:14.5px; }
+  .strength { display:grid; gap:6px; margin:0 0 12px; padding:9px 12px; background:#fff; border:1px solid var(--line); border-radius:10px; }
+  .srow { display:grid; grid-template-columns:78px 1fr; gap:4px 10px; align-items:center; font-size:12.5px; }
+  .slabel { font-weight:700; color:var(--blue-dark); text-transform:uppercase; letter-spacing:.07em; font-size:11px; }
+  .strack { display:flex; align-items:flex-end; gap:4px; height:22px; min-width:40px; border-bottom:2px solid var(--line); }
+  .seg { display:block; width:14px; border-radius:3px 3px 0 0; } .seg.eu { height:22px; } .seg.rev { height:12px; }
+  .strack.bad .seg { background:var(--risk-hi); } .strack.ok .seg { background:#27b184; }
+  .scap { grid-column:2; color:var(--muted); margin-top:-2px; }
 
-  /* pills: risks in red shades, benefits in green */
-  .pill { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; font-size:12.5px; font-weight:600; padding:3px 10px; border-radius:99px; margin:2px 5px 2px 0; border:1px solid transparent; cursor:pointer; line-height:1.3; }
-  .pill:hover { transform:none; box-shadow:0 2px 8px #0b254022; }
-  .pill.risk-hi { background:var(--risk-hi); color:#fff; } .pill.risk-mid { background:var(--risk-mid); color:#fff; }
-  .pill.risk-lo { background:var(--risk-bg); color:#a3283c; border-color:var(--risk-lo); }
-  .pill.good { background:var(--good-bg); color:#0b7a55; border-color:#7ad6b3; }
-  .pill.clean { background:var(--good-bg); color:#0b7a55; border-color:#7ad6b3; cursor:default; font-weight:600; padding-right:10px; }
-  .pill.quiet { background:#eef3f9; color:var(--muted); cursor:default; padding-right:10px; }
+  .dim { color:var(--muted); }
 
   /* flag detail blocks */
   .fd { border-radius:12px; padding:9px 12px; margin:0 0 8px; border:1px solid; font-size:13.5px; }
   .fd b { display:block; font-size:12.5px; letter-spacing:.02em; margin-bottom:2px; }
   .fd.risk-hi, .fd.risk-mid, .fd.risk-lo { background:var(--risk-bg); border-color:var(--risk-lo); } .fd.risk-hi b, .fd.risk-mid b, .fd.risk-lo b { color:var(--risk-hi); }
   .fd.good { background:var(--good-bg); border-color:#7ad6b3; } .fd.good b { color:#0b7a55; }
-  .fd.dimmed { opacity:.45; } .fd.focus { box-shadow:0 0 0 2px #1f6feb55; }
   .fd .type { float:right; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; opacity:.75; margin-left:8px; }
   .fd .who { font-size:12.5px; font-weight:600; color:var(--blue-dark); margin:1px 0 3px; }
   .fd .src { margin-top:6px; font-size:12.5px; color:var(--muted); }
@@ -99,6 +106,12 @@
   .debate .cols > .card { min-width:0; overflow-wrap:anywhere; border-top:4px solid var(--blue-2); }
   .debate .cols > .card.against { border-top-color:var(--risk-hi); }
   .debate .cols h2 { margin-top:0; }
+  .balance { display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .scale { width:260px; max-width:100%; overflow:visible; } .scale line, .scale path, .scale g { transition:all .6s ease; }
+  .evid li.moved { border-color:#f6c26b; background:#fff8e8; animation:slidein .5s ease both; }
+  .evid .mv { display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#8a5a00; background:#fde7b5; padding:1px 8px; border-radius:99px; margin-bottom:5px; }
+  @keyframes slidein { from { opacity:0; transform:translateX(var(--from, 24px)); } to { opacity:1; transform:none; } }
+  .debate .cols > .card.for .evid li.moved { --from:28px; } .debate .cols > .card.against .evid li.moved { --from:-28px; }
   .verdict { border:none; color:#fff; background:linear-gradient(120deg, #0a7f99, var(--blue)); }
   .verdict h2 { color:#fff; margin-top:0; text-transform:none; letter-spacing:0; font-size:18px; } .verdict .md, .verdict p { color:#fff; margin:6px 0; }
   .verdict .note { color:#ffffffd0; }
@@ -219,45 +232,77 @@ function headline(reply) {
   return sentences.slice(0, 2).join(" ").trim();
 }
 
-// ---- One answer card: banner, takeaway, ingredient table ----
+// ---- One answer card: banner, label map, detail panel ----
+const RISKS = ["profile_conflict", "eu_banned", "eu_restricted", "eu_concern"];
+const CONCERNS = ["eu_banned", "eu_restricted", "eu_concern", "literature_concern"];
+// A chip takes the colour of its worst flag: red (profile or EU), amber (review concern), green (benefit only), grey (nothing found).
+const severity = f => { const ks = f.flags.map(x => x.kind);
+  return ks.some(k => RISKS.includes(k)) ? "hi" : ks.includes("literature_concern") ? "mid" : ks.includes("benefit") ? "good" : "none"; };
+// Evidence strength: one segment per distinct source, tall for an EU source and short for a review. Counts sources, not safety.
+function strengthRow(label, flags, cls) {
+  const seen = new Set(), segs = [];
+  flags.forEach(x => { const key = x.source || x.note; if (seen.has(key)) return; seen.add(key); segs.push(x.tier === 1 || x.tier === 0 ? "eu" : "rev"); });
+  const eu = segs.filter(s => s === "eu").length, rev = segs.length - eu;
+  const said = [eu ? `${eu} EU source${eu > 1 ? "s" : ""}` : "", rev ? `${rev} review${rev > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ") || "none found";
+  return `<div class="srow"><span class="slabel">${label}</span><span class="strack ${cls}">${segs.map(s => `<i class="seg ${s}"></i>`).join("")}</span><span class="scap">${said}</span></div>`;
+}
 function renderProduct(p, reply) {
-  const rows = p.findings.map(f => {
-    const gs = groups(f.flags);
+  const unres = new Set(p.not_researched.map(n => String(n).toLowerCase()));
+  const chips = p.findings.map((f, i) => {
+    const sev = severity(f), pc = f.flags.some(x => x.kind === "profile_conflict");
+    return `<button class="ichip sev-${sev}${pc ? " pc" : ""}${unres.has(String(f.ingredient).toLowerCase()) ? " unres" : ""}" data-ing="${i}" title="${esc(f.takeaway || "No strong evidence found.")}">${esc(cap(f.ingredient))}</button>`;
+  }).join("");
+  const panels = p.findings.map((f, i) => {
+    const gs = groups(f.flags), take = f.takeaway || "";
     const eu = /^On the EU Union list[\s\S]*?(?:categories|uses)\./.exec(f.summary || "");
     const euCard = eu ? `<div class="fd good" style="background:var(--wash);border-color:var(--line)"><span class="type">EU</span><b style="color:var(--blue-dark)">EU authorisation</b>${esc(eu[0])}<div class="src">Source: ${link((f.sources || []).find(x => /food-feed|europa/.test(x)) || "EU Union list of food additives")}</div></div>` : "";
-    const name = cap(f.ingredient), also = f.matched_as && cap(f.matched_as) !== name ? `<div class="note" style="margin-left:14px">${esc(cap(f.matched_as))}</div>` : "";
-    const take = f.takeaway || "";
-    const head = `<tr class="ing"><td><span class="chev">›</span><b>${esc(name)}</b>${also}</td>
-      <td>${gs.length ? gs.map(pillFor).join("") : '<span class="pill quiet">No flag</span>'}</td>
-      <td class="${take ? "" : "dim"}">${esc(take || "—")}</td></tr>`;
-    const body = `<tr class="det"><td colspan="3">${gs.map(g => g.items.map(x => cardFor(x, g, take)).join("")).join("")}${euCard}${!gs.length && !eu ? '<p class="full dim">No strong evidence found.</p>' : ""}</td></tr>`;
-    return head + body;
+    const name = cap(f.ingredient), also = f.matched_as && cap(f.matched_as) !== name ? ` <span class="note">(${esc(cap(f.matched_as))})</span>` : "";
+    const evid = f.flags.filter(x => x.kind !== "profile_conflict");
+    return `<div class="ipanel" data-for="${i}" hidden><h3>${esc(name)}${also}</h3>${take ? `<p class="take">${esc(take)}</p>` : ""}
+      <div class="strength">${strengthRow("Concerns", evid.filter(x => CONCERNS.includes(x.kind)), "bad")}${strengthRow("Benefits", evid.filter(x => x.kind === "benefit"), "ok")}</div>
+      ${gs.map(g => g.items.map(x => cardFor(x, g, take)).join("")).join("")}${euCard}${!gs.length && !eu ? '<p class="full dim">No strong evidence found.</p>' : ""}</div>`;
   }).join("");
   const conflict = p.findings.some(f => f.flags.some(x => x.kind === "profile_conflict"));
   return `<div class="card fade"><div class="banner"><span class="tag">Product resolved</span><span class="src">${esc(p.resolved || p.source)}</span>${conflict ? '<span class="tag conflict">Conflicts with your profile</span>' : ""}</div>
     ${p.notes.length ? `<div class="banner-notes">${p.notes.map(n => `<div>${esc(n)}</div>`).join("")}</div>` : ""}
-    <h2>Ingredient breakdown</h2><p class="hint">Click a row or a flag to see what the evidence says.</p>
-    <table><tr><th>Ingredient</th><th>Flags</th><th>Evidence</th></tr>${rows}</table>
+    <h2>Label map</h2><p class="hint">Ingredients in label order, heaviest first. Click one to see what the evidence says.</p>
+    <div class="imap">${chips}</div>
+    <div class="legend"><span><i class="sw sev-hi"></i>EU or profile concern</span><span><i class="sw sev-mid"></i>Review concern</span><span><i class="sw sev-good"></i>Benefit only</span><span><i class="sw sev-none"></i>No strong evidence</span><span><i class="sw unres"></i>Not researched</span></div>
+    <div class="ipanels">${panels}</div>
     ${p.not_researched.length ? `<p class="note">Not researched (limit reached): ${p.not_researched.map(esc).join(", ")}</p>` : ""}</div>`;
 }
-function bullets(text, papers) {
+// The balance tilts towards the side with the stronger evidence (0-4 each). A tilt of 7 degrees per point, at most 24.
+function scaleSvg(forS, againstS) {
+  const ang = Math.max(-24, Math.min(24, (againstS - forS) * 7)) * -1, r = ang * Math.PI / 180, L = 96, cx = 130, cy = 30;
+  const lx = cx - L * Math.cos(r), ly = cy + L * Math.sin(r), rx = cx + L * Math.cos(r), ry = cy - L * Math.sin(r);
+  const pan = (x, y, color, label, n) => `<g><line x1="${x}" y1="${y}" x2="${x - 30}" y2="${y + 42}" stroke="#7f95ad" stroke-width="1.5"/><line x1="${x}" y1="${y}" x2="${x + 30}" y2="${y + 42}" stroke="#7f95ad" stroke-width="1.5"/>
+    <path d="M${x - 36} ${y + 42} h72 a36 14 0 0 1 -72 0z" fill="${color}"/><text x="${x}" y="${y + 62}" text-anchor="middle" font-size="11" font-weight="700" fill="#0b2540">${label} ${n}/4</text></g>`;
+  return `<svg class="scale" viewBox="0 0 260 120" role="img" aria-label="Balance: for ${forS} of 4, against ${againstS} of 4">
+    <path d="M${cx} ${cy} v70 M${cx - 28} 100 h56" stroke="#7f95ad" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <line x1="${lx}" y1="${ly}" x2="${rx}" y2="${ry}" stroke="#0b2540" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="#0b2540"/>
+    ${pan(lx, ly, "#1f6feb", "For", forS)}${pan(rx, ry, "#c4243c", "Against", againstS)}</svg>`;
+}
+function bullets(text, papers, moved) {
   const lines = String(text || "").split(/\r?\n/).map(l => l.trim().replace(/^[-*•]\s*/, "")).filter(Boolean);
   if (!lines.some(l => l.includes("|"))) return `<div class="md">${md(text)}</div>`;
   return "<ul class=\"evid\">" + lines.map(l => {
     const [finding, ...rest] = l.split("|").map(x => x.trim());
     const limit = rest.find(x => /^limit:/i.test(x)), src = rest.find(x => !/^limit:/i.test(x)) || "";
     const eu = /^EU(?:$|\s)/i.test(src) || /^EU:/i.test(finding);
-    return `<li><div>${esc(finding.replace(/\s*\(?PMID[:\s]*\d+\)?/gi, "").replace(/\s+([.,;])/g, "$1"))}</div>${limit ? `<div class="limit"><b>Limit</b> ${esc(limit.replace(/^limit:\s*/i, ""))}</div>` : ""}${eu ? '<span class="chip">EU</span>' : ""}</li>`;
+    const wasMoved = (moved || []).some(m => m.includes(finding.slice(0, 40)));
+    return `<li class="${wasMoved ? "moved" : ""}">${wasMoved ? '<span class="mv">Moved here by the judge</span>' : ""}<div>${esc(finding.replace(/\s*\(?PMID[:\s]*\d+\)?/gi, "").replace(/\s+([.,;])/g, "$1"))}</div>${limit ? `<div class="limit"><b>Limit</b> ${esc(limit.replace(/^limit:\s*/i, ""))}</div>` : ""}${eu ? '<span class="chip">EU</span>' : ""}</li>`;
   }).join("") + "</ul>";
 }
 function renderDebate(d, reply) {
-  const side = (t, c, cls) => `<div class="card ${cls}"><h2>${t}</h2>${bullets(c.argument, d.papers)}${c.pmids.length ? `<div class="srcs"><b>Sources</b>${c.pmids.map(id => `<div><a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">PMID ${id}</a> <span class="note">${esc(d.papers[id] || "")}</span></div>`).join("")}</div>` : ""}</div>`;
+  const side = (t, c, cls) => `<div class="card ${cls}"><h2>${t}</h2>${bullets(c.argument, d.papers, d.moved_texts)}${c.pmids.length ? `<div class="srcs"><b>Sources</b>${c.pmids.map(id => `<div><a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">PMID ${id}</a> <span class="note">${esc(d.papers[id] || "")}</span></div>`).join("")}</div>` : ""}</div>`;
   const v = d.verdict;
   return `<div class="debate fade"><div class="debate-q">${esc(d.claim.charAt(0).toUpperCase() + d.claim.slice(1))}</div>
     <div class="debate-src">PubMed systematic reviews and meta-analyses, plus EU opinions where they exist</div>
+    <div class="balance">${scaleSvg(v.for_strength, v.against_strength)}<div class="note">Evidence strength: for ${v.for_strength}/4 · against ${v.against_strength}/4</div></div>
     <div class="cols">${side("Evidence for", d.for, "for")}${side("Evidence against", d.against, "against")}</div>
     <div class="card verdict"><h2>Final answer: ${esc(v.conclusion.replace("_"," "))}</h2><p>${esc(v.summary.replace(/\s*\(?PMIDs?[:\s]*[\d,\s]*(?:PMID[:\s]*\d+[,\s]*)*\)?/gi, "").replace(/\s+([.,;])/g, "$1"))}</p>
-    <div class="note">Strength for ${v.for_strength}/4, against ${v.against_strength}/4. Cherry-picking check: ${esc(v.cherry_picking)}</div></div></div>`;
+    <div class="note">Strength for ${v.for_strength}/4, against ${v.against_strength}/4. Cherry-picking check: ${esc(v.cherry_picking)}</div>
+    <div class="note">${d.side_checked === false ? "Side check could not run: findings are shown in the columns the debaters chose." : (d.moved ? `Side check moved ${d.moved} finding${d.moved > 1 ? "s" : ""} to the column it supports.` : "Side check: every finding is in the column it supports.")}</div></div></div>`;
 }
 function renderChoice(opts) {
   return `<div class="card fade"><h2>Which product?</h2>${opts.map(o => `<div><a href="#" data-pick="${esc(o.code)}">${esc(o.product_name)}</a> <span class="note">${esc(o.code)}</span></div>`).join("")}</div>`;
@@ -296,22 +341,15 @@ async function send(text) {
 $("#send").onclick = () => send();
 $("#msg").onkeydown = e => { if (e.key === "Enter") send(); };
 
-// Click a pill to open its cards; click a table row to expand everything behind it.
+// Click an ingredient chip to open its panel (one at a time); click it again to close.
 log.onclick = e => {
   const pick = e.target.closest("[data-pick]"); if (pick) { e.preventDefault(); send(pick.dataset.pick); return; }
-  const pl = e.target.closest(".pill[data-g]");
-  if (pl) {
-    const row = pl.closest("tr.ing");
-    const holder = row.nextElementSibling;
-    const mine = [...holder.querySelectorAll(`.fd[data-g="${pl.dataset.g}"]`)];
-    const wasFocused = holder.classList.contains("open") && mine.length && mine[0].classList.contains("focus");
-    holder.querySelectorAll(".fd").forEach(b => { b.classList.remove("focus"); b.classList.toggle("dimmed", b.dataset.g !== pl.dataset.g); });
-    if (wasFocused) { holder.classList.remove("open"); row?.classList.remove("open"); holder.querySelectorAll(".fd").forEach(b => b.classList.remove("dimmed")); return; }
-    mine.forEach(b => b.classList.add("focus")); holder.classList.add("open"); row?.classList.add("open");
-    return;
+  const chip = e.target.closest(".ichip");
+  if (chip) {
+    const card = chip.closest(".card"), panel = card.querySelector(`.ipanel[data-for="${chip.dataset.ing}"]`), open = !panel.hidden;
+    card.querySelectorAll(".ipanel").forEach(x => x.hidden = true); card.querySelectorAll(".ichip").forEach(x => x.classList.remove("on"));
+    if (!open) { panel.hidden = false; chip.classList.add("on"); }
   }
-  const tr = e.target.closest("tr.ing");
-  if (tr && !e.target.closest("a")) { tr.classList.toggle("open"); const d = tr.nextElementSibling; d.classList.toggle("open"); d.querySelectorAll(".fd").forEach(b => b.classList.remove("dimmed", "focus")); }
 };
 </script>
 </body>
