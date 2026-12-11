@@ -2,6 +2,7 @@
 from ingredient_checker.allergens import (
     ANIMAL, MEAT, SEED_OILS, SOURCE as EU_ALLERGEN_LAW, SULPHITE_ADDITIVES, allergen_in, contains,
 )
+from ingredient_checker.evidence import evidence_term
 from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.matching import Matcher
 from ingredient_checker.models import Flag, IngredientFinding, IngredientList, Profile, unique_flags
@@ -86,7 +87,7 @@ def _benefits(label: str, claims: HealthClaims | None) -> tuple[list[Flag], str]
 def flag_ingredients(ilist: IngredientList, profile: Profile, matcher: Matcher, claims: HealthClaims | None = None) -> list[IngredientFinding]:
     findings = []
     for label in ilist.label_names:
-        ingredient = matcher.match(label)
+        ingredient = matcher.match(evidence_term(label))  # 'organic soy lecithin' is matched as 'soy lecithin'; the label keeps 'organic'
         aid = ingredient.id if ingredient else None
         props = ingredient.props if ingredient else {}
         listing, sources = _union_list(props)

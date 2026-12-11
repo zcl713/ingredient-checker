@@ -89,6 +89,10 @@ class Stance(BaseModel):
     position: str  # supports | opposes | unclear: where the finding stands on the claim as worded
 
 
+class RouteCheck(BaseModel):
+    is_claim: bool
+
+
 class StanceCheck(BaseModel):
     items: list[Stance]
 

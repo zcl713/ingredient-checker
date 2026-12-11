@@ -172,3 +172,13 @@ def test_the_avoidance_guard_works_for_any_ingredient_not_just_lactose():
     assert _is_avoidance("Low sugar intake was linked to better outcomes.", "sugar")
     assert _is_avoidance("Reducing sodium lowered blood pressure.", "sodium")
     assert not _is_avoidance("Sodium intake was associated with higher blood pressure.", "sodium")
+
+
+def test_organic_is_left_out_of_the_evidence_search_but_kept_on_the_label():
+    from ingredient_checker.evidence import evidence_term
+    assert evidence_term("Organic cane sugar") == "cane sugar"
+    assert evidence_term("certified organic cocoa butter") == "cocoa butter"
+    assert evidence_term("Organic") == "Organic"  # nothing else to search by
+    reviews = Reviews()
+    out = find_evidence(IngredientFinding("Organic cane sugar"), None, Opinions(), reviews, FakeLLM())
+    assert reviews.terms[0].startswith("cane sugar AND") and out.label_name == "Organic cane sugar"

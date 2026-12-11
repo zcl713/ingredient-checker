@@ -162,3 +162,8 @@ def test_a_genus_abbreviation_is_not_split_at_its_full_stop():
     assert split_ingredients("GRADE A MILK, LIVE ACTIVE YOGURT CULTURES (L. BULGARICUS, S. THERMOPHILUS, BIFIDUS, L. CASEI)") == [
         "GRADE A MILK", "LIVE ACTIVE YOGURT CULTURES", "L. BULGARICUS", "S. THERMOPHILUS", "BIFIDUS", "L. CASEI"]
     assert split_ingredients("water. sugar. salt") == ["water", "sugar", "salt"]  # a real full stop still ends an item
+
+
+def test_footnote_asterisks_are_stripped_from_ingredient_names():
+    assert split_ingredients("Sugar*, cocoa butter**, milk powder*") == ["Sugar", "cocoa butter", "milk powder"]
+    assert split_ingredients("Organic sugar*, organic cocoa*. *Organic ingredients") == ["Organic sugar", "organic cocoa"]

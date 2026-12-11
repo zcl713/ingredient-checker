@@ -99,3 +99,12 @@ Still weak after tuning: a "grounded" complaint appeared in 2 of 6 runs of the l
 
 ## Scope change (2026-12)
 - Removed on request: recipe mode and swaps, photo input (vision), and the same-category options feature (category search, ranking, option evidence lookups). The product check now does one round of ingredient research. The earlier entries above about recipes, photos and alternatives describe features that no longer exist.
+
+## Agent team and recommendations (2026-12-11)
+- Rebuilt as a team: a router agent hands off to a product agent, which hands off to a recommendation agent with a structured brief; for claims the router calls two case-builder agents as tools (same turn) and then judges them. The earlier same-category options feature was removed on 2026-12 and is rebuilt here in this new form.
+- Open Food Facts, queried 2026-12-11: 4,961,412 products; 1,012,690 tagged as sold in the US, of which 464,679 have ingredients marked complete and 471,702 categories marked complete. US products per category: hazelnut spreads 88, ketchup 838, pasta sauces 686, biscuits 12,535. The category taxonomy has 14,992 entries; 9,413 English tags have an English parent (data/category_parents.json).
+- The search API returned HTML instead of JSON under rapid queries (rate limit); the adapter treats that as no results.
+- Live runs (local, Gemini 3.5 Flash-Lite): Nutella barcode with vegan + nut allergy 41-45 s end to end (Router -> Product agent -> Recommendation agent); Organic Ketchup, no profile, 30 s, 1 option passed (Heinz No Sugar Added: 0 flags as the original, Nutri-Score B vs C), 2 rejected by the gates; claim "Does sugar make children hyperactive?" 108 s, both case builders returned reasoning tokens, the router judged "mixed" (3/4 vs 3/4).
+- Bugs found live: (1) widening used another tag on the product ("vegetable fats") and offered peanut butter for Nutella; fixed by widening only to parents in the category taxonomy. (2) A candidate named "Wildflower Honey" passed a vegan profile because its crowd-sourced ingredient list read "sugar"; the search now also checks the product name. (3) The code backstop overrode the recommendation agent's judgement that no candidate was the same kind of product; the backstop now runs only when the agents never reached the step.
+- One case builder searched PubMed with the query "none" (an agent quirk, harmless: it returned reviews that were not cited).
+

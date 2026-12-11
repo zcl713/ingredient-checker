@@ -1,22 +1,22 @@
-"""The chat agent: OpenAI Agents SDK, Gemini through LiteLLM (the route the course examples use).
+"""Shared pieces of the agent team: the RunContext (State), the tool payloads, the product and claim runs, the
+profile tool and the run hooks. The agents themselves (router, product, recommendation, case builders) are in team.py.
 
-The agent only decides which tool to call and writes the plain-words reply. Everything that
-must be right (matching, flags, citations) happens in the tools' code, not in the model.
+Everything that must be right (matching, flags, citations, the recommendation gates) happens in code, not in a model.
 """
 import json
 import re
 from dataclasses import asdict, dataclass, field
 
-from agents import Agent, ModelSettings, RunContextWrapper, RunHooks, function_tool, set_tracing_disabled
-from agents.extensions.models.litellm_model import LitellmModel
+from agents import RunContextWrapper, RunHooks, function_tool, set_tracing_disabled
 
 from ingredient_checker.allergens import EU_ALLERGENS
 from ingredient_checker.debate import DebateResult, debate_payload, run_debate
 from ingredient_checker.evidence import find_evidence
 from ingredient_checker.intake import NeedsChoice
-from ingredient_checker.llm import RATE_LIMIT_RETRIES, LOCATION, MODEL
+from ingredient_checker.llm import RouteCheck
 from ingredient_checker.models import IngredientFinding, Profile
 from ingredient_checker.pipeline import Deps, ProductResult, check_product as run_check_product
+from ingredient_checker.recommend import Brief, Candidate, Recommendations, needs_alternatives, score
 
 set_tracing_disabled(True)  # tracing uploads to OpenAI by default; we use RunHooks instead
 
@@ -32,6 +32,15 @@ class State:
     findings: list[IngredientFinding] = field(default_factory=list)  # what the guardrail checks citations on
     profile_changed: bool = False
     memo: dict = field(default_factory=dict)  # the same tool call is never run twice when a reply is regenerated
+    route: str = ""  # "product" or "claim" when the server knows what the message needs; the backstop checks it was done
+    brief: Brief | None = None                      # what the product agent handed to the recommendation agent
+    candidates: list[Candidate] = field(default_factory=list)
+    recommendations: Recommendations | None = None
+    claim: str = ""
+    claim_context: str | None = None                # the EU position for the claim, looked up once
+    cases: dict = field(default_factory=dict)       # side -> debate.Case, written by the case-builder agents
+    claim_papers: dict = field(default_factory=dict)  # pmid -> Paper, everything the case builders retrieved
+    agents: list[str] = field(default_factory=list)   # which agents ran, in order, for the trace
 
 
 def _flag_dict(f):
@@ -77,6 +86,9 @@ def product_payload(result: ProductResult) -> dict:
         "ingredients": [_finding_dict(f) for f in result.findings],
         "no_strong_evidence_found_for": missing,
         "not_researched": result.unresearched,
+        "product_facts": {"categories": result.ingredients.categories, "nutriscore": result.ingredients.nutriscore,
+                          "nova_group": result.ingredients.nova, "brand": result.ingredients.brand,
+                          "can_recommend": bool(result.ingredients.categories) and needs_alternatives(score(result.findings, result.ingredients))},
     }
 
 
@@ -84,11 +96,8 @@ def debate_eu_position(context: str) -> str:
     return context or "No EU opinion or regulation could be retrieved for this subject (that does not mean none exists)."
 
 
-@function_tool
-def check_product(ctx: RunContextWrapper[State], text: str) -> str:
-    """Check a food or drink product. `text` is a barcode (preferred), a product name, or a pasted ingredient list.
-    Returns each ingredient's flags with evidence and sources, and which data source was used."""
-    state = ctx.context
+def run_product(state: State, text: str) -> str:
+    """The body of check_product. Also called by the web app for a barcode, so the breakdown is shown even if the model skips the tool."""
     key = ("product", text)
     if key in state.memo:
         return state.memo[key]
@@ -121,11 +130,8 @@ def _eu_context(claim: str, state: State) -> str:
     return " ".join(parts)
 
 
-@function_tool
-def check_claim(ctx: RunContextWrapper[State], claim: str) -> str:
-    """Fact-check a health claim such as 'are seed oils bad?'. Two agents argue each side from systematic reviews,
-    and a judge scores them. Use this when the user asks a question about evidence instead of naming a product."""
-    state = ctx.context
+def run_claim(state: State, claim: str) -> str:
+    """The body of check_claim. Also called by the web app when it routes a health question, so the debate always runs."""
     key = ("claim", claim)
     if key in state.memo:
         return state.memo[key]
@@ -136,6 +142,29 @@ def check_claim(ctx: RunContextWrapper[State], claim: str) -> str:
     state.trace.append(f"Judge: {result.verdict.conclusion}; reasoning inspected: {result.reasoning_inspected}")
     state.memo[key] = json.dumps(debate_payload(result, debate_eu_position(eu)))
     return state.memo[key]
+
+
+_ROUTE_SYSTEM = ("Decide whether the user's message is a food, drink, ingredient or nutrition CLAIM or QUESTION about health evidence "
+                 "that should be fact-checked against the research (for example 'does X cause Y?', 'is X safe?', 'is X banned in the EU?'). "
+                 "Answer false for greetings, thanks, statements about themselves (diet, allergies), requests to explain or discuss "
+                 "results already shown, and anything about a specific product they are looking at.")
+
+
+def route_message(state: State, message: str) -> None:
+    """Note what the message needs, so the server can check afterwards that it was done whatever the agents decided.
+    A barcode is checked straight away (the product agent's own call then reuses the stored result)."""
+    if re.fullmatch(r"\d{8,14}", message):
+        state.route = "product"
+        run_product(state, message)
+        return
+    if "?" not in message and not re.match(r"(?i)\s*(does|do|is|are|can|will|should|has|have|why|how)\b", message):
+        return
+    try:
+        check = state.deps.llm.structured(_ROUTE_SYSTEM, message, RouteCheck, effort="low")
+    except Exception:  # noqa: BLE001 - routing is a safety net; if it fails the router agent decides alone
+        return
+    if check.is_claim:
+        state.route = "claim"
 
 
 @function_tool
@@ -155,42 +184,6 @@ def save_profile(ctx: RunContextWrapper[State], vegan: bool | None = None, veget
     return json.dumps({"saved": asdict(p)})
 
 
-def instructions(ctx: RunContextWrapper[State], agent) -> str:
-    """Dynamic instructions: the Profile is rebuilt into the system prompt every turn."""
-    p = ctx.context.profile
-    saved = {k: v for k, v in asdict(p).items() if v}
-    return f"""You are an ingredient checker for everyday consumers. You break down what is in a food or drink product,
-and report what the evidence says.
-
-Saved profile (apply it to every answer): {json.dumps(saved) if saved else "nothing saved yet"}
-
-How to work:
-- Barcode, product name or pasted ingredient list -> call check_product. A health or regulatory question about an ingredient or food (including 'is X safe?', 'is X banned or authorised in the EU?', 'does X cause ...?' and 'should I ...?') -> call check_claim; never answer it from memory, even when you think you know the answer. If the user states a constraint, call save_profile.
-- Evidence order: EU sources come first; systematic reviews and meta-analyses are the fallback.
-- Use ONLY what the tools return. Never invent a citation, number, barcode or ingredient, and never name an ingredient that is not in the tool output.
-- For a product (check_product) the page already shows the ingredient table with every flag and source. So reply with a TAKEAWAY of at most two short sentences and nothing else. First, any profile_conflicts in plain words ('this conflicts with your <profile item>'). Then the overall picture in one sentence, from the tool output only: 'No flagged concerns' when none was returned, otherwise the strongest concern worded 'is associated with' or the strongest benefit worded 'may support' (for example '<ingredient> may support <benefit>'). Add a clause if data_quality_notes say the data is incomplete. Do not list ingredients, citations, studies or options, and never call a product safe or healthy.
-- Leave out evidence that is not about eating the ingredient as an ordinary shopper would (infants, patients, supplements).
-
-For a claim (check_claim): open with the verdict as a plain sentence ('The evidence is mixed.', 'The evidence mostly supports this claim.', 'The evidence mostly does not support this claim.' or 'The evidence is insufficient.') and add one sentence on how strong it is and its main limit. Keep the whole claim reply to at most three sentences: do NOT list the evidence for and against or the EU position (the page shows them as bullets and cards), and do not repeat the judge's summary. If the user demands a bare yes or no about what they should do, do not give one: say what the evidence suggests instead. A factual yes or no ('is X banned in the EU?') may be answered directly, with its source.
-
-Hard rule, advice only: never tell the user they definitely should or must buy, avoid, eat or do something. Use language like
-'the evidence suggests limiting this' or 'this conflicts with your vegan profile'. Never diagnose. Every health claim needs its source."""
-
-
-def build_agent(model: str = MODEL) -> Agent[State]:
-    extra = {"num_retries": RATE_LIMIT_RETRIES}  # Vertex answers 429 under load; litellm backs off and retries
-    if model.startswith("vertex_ai/"):
-        extra["vertex_location"] = LOCATION
-    settings = {"extra_args": extra}
-    return Agent[State](
-        name="Ingredient checker",
-        instructions=instructions,
-        model=LitellmModel(model=model, api_key="unused"),
-        model_settings=ModelSettings(**settings),
-        tools=[check_product, check_claim, save_profile],
-    )
-
-
 class RecordRun(RunHooks):
     """Hooks watch, they never change the run: tool calls and token use for the trace panel."""
 
@@ -201,6 +194,12 @@ class RecordRun(RunHooks):
     async def on_tool_end(self, context, agent, tool, result):
         args = json.loads(getattr(context, "tool_arguments", "") or "{}")
         self.tool_calls.append({"name": tool.name, "args": args, "result_chars": len(str(result))})
+
+    async def on_agent_start(self, context, agent):
+        context.context.agents.append(agent.name)
+
+    async def on_handoff(self, context, from_agent, to_agent):
+        context.context.trace.append(f"Handoff: {from_agent.name} -> {to_agent.name}")
 
     async def on_llm_end(self, context, agent, response):
         self.total_tokens = context.usage.total_tokens

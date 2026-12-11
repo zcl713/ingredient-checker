@@ -120,12 +120,134 @@
   .notes-list button { padding:0 6px; background:none; color:var(--muted); border:none; box-shadow:none; font-size:16px; line-height:1.2; } .notes-list button:hover { color:var(--risk-hi); transform:none; box-shadow:none; }
   .tierbadge { font-size:11px; background:var(--wash); color:var(--blue-dark); border-radius:6px; padding:1px 6px; }
   pre { background:#eef5ff; padding:9px; border-radius:10px; overflow:auto; font-size:12px; }
+
+  /* ===== Package-label theme: printed paper on kraft board ===== */
+  :root { --ink:#171512; --muted:#6a6252; --line:#cdc3a9; --card:#fbf7ea; --wash:#f1ead6; --blue:#171512; --blue-2:#3b362d; --blue-dark:#171512;
+    --risk-hi:#b3261e; --risk-bg:#f9e4dd; --risk-lo:#d98a7e; --good:#2d6a4f; --good-bg:#e1efdf; --radius:3px; --shadow:5px 5px 0 #0000002e;
+    --cond:"Arial Narrow","Franklin Gothic Medium","Helvetica Neue",Arial,sans-serif; }
+  body { font:15px/1.5 "Helvetica Neue", Arial, sans-serif; color:var(--ink); min-height:100vh;
+    background:repeating-linear-gradient(135deg, #0000 0 3px, #00000008 3px 4px), #d3bf98; }
+  header { background:var(--card); border-bottom:3px solid var(--ink); backdrop-filter:none; }
+  .logo { width:30px; height:30px; border-radius:2px; background:var(--ink); box-shadow:none; }
+  header h1 { font:900 22px var(--cond); text-transform:uppercase; letter-spacing:.06em; background:none; color:var(--ink); -webkit-text-fill-color:var(--ink); }
+  header span { text-transform:uppercase; letter-spacing:.14em; font-size:11px; }
+  .card { background:var(--card); border:2px solid var(--ink); border-radius:var(--radius); box-shadow:var(--shadow); backdrop-filter:none; }
+  h2 { font:900 13px var(--cond); letter-spacing:.14em; color:var(--ink); border-bottom:2px solid var(--ink); padding-bottom:3px; }
+  textarea, input[type=text] { border:2px solid var(--ink); border-radius:2px; background:#fffdf5; }
+  textarea:focus, input[type=text]:focus { border-color:var(--ink); box-shadow:3px 3px 0 #0000002e; }
+  aside { position:static; max-height:none; overflow:visible; }
+  /* hand-drawn checkboxes: a wobbly pen-drawn square, and a scribbled tick */
+  input[type=checkbox] { appearance:none; -webkit-appearance:none; width:19px; height:19px; margin:0; flex:none; cursor:pointer; background:none center/100% 100% no-repeat; transform:rotate(-1.5deg);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23171512' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2.6 C7 1.8 12 2.4 17 2 C17.6 6 16.8 11 17.3 17 C12 17.6 7 16.8 2.4 17.4 C2 12 3 7 2.6 3.2 Z'/%3E%3Cpath d='M2 3.4 C6 3 11 3.2 18 2.6' stroke-width='.8' opacity='.5'/%3E%3C/svg%3E"); }
+  input[type=checkbox]:nth-of-type(odd), label.row:nth-child(even) input[type=checkbox] { transform:rotate(1.2deg); }
+  input[type=checkbox]:checked { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23171512' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2.6 C7 1.8 12 2.4 17 2 C17.6 6 16.8 11 17.3 17 C12 17.6 7 16.8 2.4 17.4 C2 12 3 7 2.6 3.2 Z'/%3E%3Cpath d='M2 3.4 C6 3 11 3.2 18 2.6' stroke-width='.8' opacity='.5'/%3E%3Cpath d='M4 10.5 C6 12 7.2 14.2 8.4 16 C10.5 10.5 14 5.5 19 1.2' stroke='%23b3261e' stroke-width='2.4'/%3E%3C/svg%3E"); }
+  input[type=checkbox]:focus-visible { outline:2px dotted var(--ink); outline-offset:2px; }
+  button { border-radius:2px; background:var(--ink); color:var(--card); border:2px solid var(--ink); text-transform:uppercase; letter-spacing:.1em; font:800 12.5px var(--cond); padding:10px 18px; }
+  button:hover { transform:translate(-1px,-1px); box-shadow:3px 3px 0 #0000003a; }
+  button.ghost { background:var(--card); color:var(--ink); border-color:var(--ink); }
+  .user { background:var(--ink); border-radius:2px; box-shadow:4px 4px 0 #0000002e; }
+  .bot { border:2px solid var(--ink); border-radius:2px; }
+  .notes-list li { border-radius:2px; border:1px dashed var(--ink); background:var(--wash); }
+  a { color:var(--ink); border-bottom:1.5px solid var(--ink); font-weight:600; }
+
+  /* product card: black band with a barcode, then "Ingredient Facts" */
+  .banner { border-radius:0; background:var(--ink); color:var(--card); border-bottom:6px solid var(--ink); position:relative; padding:12px 14px; }
+  .banner::before { content:""; width:74px; height:30px; flex:none; background:repeating-linear-gradient(90deg, var(--card) 0 2px, #0000 2px 4px, var(--card) 4px 5px, #0000 5px 8px, var(--card) 8px 11px, #0000 11px 12px); opacity:.9; }
+  .banner .tag { background:none; border:1.5px solid var(--card); border-radius:2px; font-family:var(--cond); letter-spacing:.16em; }
+  .banner .src { font:800 17px var(--cond); text-transform:uppercase; letter-spacing:.05em; }
+  .banner .tag.conflict { background:none; color:#ff9a8c; border:2px solid #ff9a8c; transform:rotate(-2deg); font-weight:900; }
+  .banner-notes div::before { color:var(--risk-hi); }
+  .nf-title { font:900 34px/1 var(--cond); text-transform:uppercase; letter-spacing:.02em; margin:4px 0 0; }
+  .nf-rule { height:9px; background:var(--ink); margin:6px 0 4px; }
+  .hint { text-transform:uppercase; letter-spacing:.08em; font-size:11px; border-bottom:1px solid var(--ink); padding-bottom:4px; margin-bottom:10px; }
+
+  /* the ingredient paragraph: highlighter marks on printed text */
+  .imap { display:block; font-size:16px; line-height:2.05; margin:6px 0 8px; text-align:left; }
+  .imap .lead { font:900 15px var(--cond); text-transform:uppercase; letter-spacing:.08em; margin-right:6px; }
+  .ichip { display:inline; font:inherit; font-size:16px; font-weight:500; padding:1px 3px; margin:0; border:none; border-radius:2px; background:none; color:var(--ink); text-transform:none; letter-spacing:0; cursor:pointer; line-height:inherit; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+  .ichip:hover { transform:none; box-shadow:none; outline:1.5px solid var(--ink); }
+  .ichip.on { outline:2px solid var(--ink); background-color:#fff; box-shadow:3px 3px 0 #0000002e; }
+  .sep { margin-right:2px; }
+  .sev-hi { background:#f3a69b; color:var(--ink); } .sev-mid { background:#f7d77c; color:var(--ink); }
+  .sev-good { background:#b4dcb9; color:var(--ink); border:none; } .sev-none { background:none; color:var(--ink); }
+  .ichip.pc { border:none; box-shadow:none; text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:4px; font-weight:800; }
+  .ichip.unres { background:none; border:none; color:var(--muted); text-decoration:underline dotted; text-underline-offset:4px; }
+  .legend { text-transform:uppercase; letter-spacing:.07em; font-size:10.5px; padding-top:8px; border-top:1px solid var(--ink); }
+  .legend .sw { width:16px; height:9px; border-radius:1px; border:none; vertical-align:0; }
+  .legend .sw.sev-hi { background:#f3a69b; } .legend .sw.sev-mid { background:#f7d77c; } .legend .sw.sev-good { background:#b4dcb9; border:none; }
+  .legend .sw.sev-none { background:none; border:1px solid var(--ink); } .legend .sw.unres { background:none; border:none; border-bottom:2px dotted var(--ink); height:9px; }
+
+  /* detail strip, like a nutrition table */
+  .ipanel { background:#fffdf5; border:2px solid var(--ink); border-top:3px dashed var(--ink); border-radius:0; margin-top:14px; position:relative; }
+  .ipanel::before { content:"\2702"; position:absolute; top:-17px; left:12px; background:var(--card); padding:0 5px; font-size:15px; line-height:1; }
+  .ipanel h3 { font:900 22px var(--cond); text-transform:uppercase; letter-spacing:.02em; color:var(--ink); border-bottom:6px solid var(--ink); padding-bottom:3px; }
+  .ipanel .take { font-size:14.5px; }
+  .strength { border:none; border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); border-radius:0; background:none; padding:8px 0; }
+  .slabel { color:var(--ink); font-family:var(--cond); font-size:12px; }
+  .strack { border-bottom:2px solid var(--ink); } .seg { border-radius:0; width:12px; }
+  .strack.bad .seg { background:var(--risk-hi); } .strack.ok .seg { background:var(--good); }
+  .fd { border-radius:0; border:none; border-left:5px solid; border-bottom:1px solid var(--line); background:none !important; padding:7px 10px; }
+  .fd.risk-hi, .fd.risk-mid, .fd.risk-lo { border-left-color:var(--risk-hi); } .fd.good { border-left-color:var(--good); }
+
+  /* debate: headline, ruled columns, black answer box */
+  .debate-q { font:900 30px/1.1 var(--cond); text-transform:uppercase; border-left:none; padding:0 0 8px; border-bottom:9px solid var(--ink); color:var(--ink); }
+  .debate-src { margin:-8px 0 0; text-transform:uppercase; letter-spacing:.08em; font-size:11px; }
+  .debate .cols > .card { border-top:2px solid var(--ink); }
+  .debate .cols > .card.against { border-top-color:var(--ink); }
+  .evid li { border-radius:0; background:none; border:none; border-bottom:1px solid var(--ink); padding:8px 2px; }
+  .evid li.moved { background:#f7d77c55; border-color:var(--ink); }
+  .evid .mv { background:var(--ink); color:var(--card); border-radius:2px; }
+  .evid .chip { border-radius:2px; border:1.5px solid var(--ink); background:none; color:var(--ink); }
+  .srcs { border-top:2px solid var(--ink); }
+  .verdict { background:var(--ink); color:var(--card); border:2px solid var(--ink); }
+  .verdict h2 { color:var(--card); border-bottom-color:var(--card); font-family:var(--cond); font-size:20px; text-transform:uppercase; letter-spacing:.08em; }
+  .verdict .md, .verdict p { color:var(--card); } .verdict a { color:var(--card); border-color:var(--card); }
+  .scale text { font-family:var(--cond); letter-spacing:.06em; text-transform:uppercase; }
+  .tierbadge { border-radius:2px; }
+  /* product header and better alternatives */
+  .prod-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin:2px 0 10px; }
+  .pname { font-weight:800; font-size:17px; line-height:1.2; } .pbrand { font-size:12.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-top:2px; }
+  .prod-head .pname { font-size:20px; }
+  .scores { display:flex; gap:6px; flex-wrap:wrap; }
+  .stag { display:inline-block; font:900 11.5px/1 var(--cond); letter-spacing:.06em; text-transform:uppercase; padding:5px 8px; border:1.5px solid var(--ink); color:#fff; white-space:nowrap; }
+  .stag.unk { background:#d8d1bf; color:#5d564a; border-color:#9a9384; }
+  .ns-a { background:#1e8f4e; } .ns-b { background:#7ab648; } .ns-c { background:#f2c200; color:var(--ink); } .ns-d { background:#e67e22; } .ns-e { background:#c0392b; }
+  .nova-1 { background:#1e8f4e; } .nova-2 { background:#f2c200; color:var(--ink); } .nova-3 { background:#e67e22; } .nova-4 { background:#c0392b; }
+  .rec { display:grid; grid-template-columns:1.4fr auto 1.6fr auto; gap:6px 16px; align-items:center; padding:12px 0; border-bottom:1px solid var(--ink); }
+  .rec-flag { font-size:13px; } .rec-flag .dim { font-size:12.5px; margin-top:2px; }
+  .rec-go { font-size:11px; padding:7px 10px; }
+  .score-key { margin-top:12px; font-size:12.5px; color:var(--muted); } .score-key summary { font-size:12px; color:var(--ink); text-transform:uppercase; letter-spacing:.08em; font-weight:700; margin-bottom:6px; } .score-key p { margin:0 0 6px; } .score-key b { color:var(--ink); }
+  .score-key .stag { padding:2px 5px; font-size:10.5px; }
+  @media (max-width:760px){ .rec { grid-template-columns:1fr auto; } .rec-flag { grid-column:1 / -1; } }
+  .scale.gavel { width:96px; margin-bottom:-4px; }
+  /* every risk-colour tag gets a pen outline */
+  .ichip.sev-hi, .ichip.sev-mid, .ichip.sev-good { border:1.5px solid var(--ink); padding:0 4px; }
+  .legend .sw.sev-hi, .legend .sw.sev-mid, .legend .sw.sev-good { border:1.5px solid var(--ink); height:11px; }
+  /* every ingredient has an outline: solid = researched (filled if a flag was found, empty if no evidence), dashed = not researched */
+  .imap .ichip { border:1.5px solid var(--ink); padding:0 4px; margin:0 1px; }
+  .imap .ichip.sev-none { background:none; }
+  .imap .ichip.unres { border:1.5px dashed var(--muted); color:var(--muted); text-decoration:none; background:none; }
+  .legend .sw.sev-none { border:1.5px solid var(--ink); height:11px; }
+  .legend .sw.unres { border:1.5px dashed var(--muted); height:11px; border-bottom:1.5px dashed var(--muted); }
+  /* status is a coloured underline, not a fill */
+  .imap .ichip.sev-hi, .imap .ichip.sev-mid, .imap .ichip.sev-good { background:none; text-decoration:underline; text-decoration-thickness:4px; text-underline-offset:4px; text-decoration-skip-ink:none; }
+  .imap .ichip.sev-hi { text-decoration-color:var(--risk-hi); } .imap .ichip.sev-mid { text-decoration-color:#e3a008; } .imap .ichip.sev-good { text-decoration-color:var(--good); }
+  .imap .ichip.pc { font-weight:800; border-width:3px; padding:0 3px; }
+  .legend .sw.sev-hi, .legend .sw.sev-mid, .legend .sw.sev-good { background:none; border:none; height:0; width:18px; border-bottom:4px solid; border-radius:0; vertical-align:2px; }
+  .legend .sw.sev-hi { border-bottom-color:var(--risk-hi); } .legend .sw.sev-mid { border-bottom-color:#e3a008; } .legend .sw.sev-good { border-bottom-color:var(--good); }
+  /* no boxes: underline only. thin grey = researched, nothing found; dotted = not researched */
+  .imap .ichip, .imap .ichip.pc, .imap .ichip.unres, .imap .ichip.sev-none { border:none; padding:0 2px; margin:0; box-shadow:none; }
+  .imap .ichip.sev-none { background:none; text-decoration:underline; text-decoration-thickness:1.5px; text-underline-offset:4px; text-decoration-color:#8a8372; }
+  .imap .ichip.unres { text-decoration:underline dotted; text-decoration-thickness:2px; text-underline-offset:4px; text-decoration-color:var(--muted); color:var(--muted); }
+  .imap .ichip.on { outline:2px solid var(--ink); background:#fffdf5; }
+  .legend .sw.sev-none { border:none; border-bottom:1.5px solid #8a8372; height:0; width:18px; vertical-align:2px; background:none; }
+  .legend .sw.unres { border:none; border-bottom:2px dotted var(--muted); height:0; width:18px; vertical-align:2px; background:none; }
 </style>
 </head>
 <body>
 <header>
   <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
-  <h1>Ingredient Checker</h1><span>EU opinions first, then systematic reviews. Not medical advice.</span>
+  <h1>Ingredient Checker</h1><span>Not medical advice.</span>
 </header>
 <main>
   <aside>
@@ -250,7 +372,7 @@ function renderProduct(p, reply) {
   const unres = new Set(p.not_researched.map(n => String(n).toLowerCase()));
   const chips = p.findings.map((f, i) => {
     const sev = severity(f), pc = f.flags.some(x => x.kind === "profile_conflict");
-    return `<button class="ichip sev-${sev}${pc ? " pc" : ""}${unres.has(String(f.ingredient).toLowerCase()) ? " unres" : ""}" data-ing="${i}" title="${esc(f.takeaway || "No strong evidence found.")}">${esc(cap(f.ingredient))}</button>`;
+    return `<button class="ichip sev-${sev}${pc ? " pc" : ""}${unres.has(String(f.ingredient).toLowerCase()) ? " unres" : ""}" data-ing="${i}" title="${esc(f.takeaway || "No strong evidence found.")}">${esc(cap(f.ingredient))}</button>${i < p.findings.length - 1 ? '<span class="sep">,</span> ' : "."}`;
   }).join("");
   const panels = p.findings.map((f, i) => {
     const gs = groups(f.flags), take = f.takeaway || "";
@@ -265,22 +387,19 @@ function renderProduct(p, reply) {
   const conflict = p.findings.some(f => f.flags.some(x => x.kind === "profile_conflict"));
   return `<div class="card fade"><div class="banner"><span class="tag">Product resolved</span><span class="src">${esc(p.resolved || p.source)}</span>${conflict ? '<span class="tag conflict">Conflicts with your profile</span>' : ""}</div>
     ${p.notes.length ? `<div class="banner-notes">${p.notes.map(n => `<div>${esc(n)}</div>`).join("")}</div>` : ""}
-    <h2>Label map</h2><p class="hint">Ingredients in label order, heaviest first. Click one to see what the evidence says.</p>
-    <div class="imap">${chips}</div>
-    <div class="legend"><span><i class="sw sev-hi"></i>EU or profile concern</span><span><i class="sw sev-mid"></i>Review concern</span><span><i class="sw sev-good"></i>Benefit only</span><span><i class="sw sev-none"></i>No strong evidence</span><span><i class="sw unres"></i>Not researched</span></div>
+    ${p.name ? `<div class="prod-head"><div>${nameBlock(p.name, p.brand)}</div><div class="scores">${nsTag(p.nutriscore)}${novaTag(p.nova)}</div></div>` : ""}
+    <div class="nf-title">Ingredient Facts</div><div class="nf-rule"></div><p class="hint">Ingredients in label order. Click one to see what the evidence says.</p>
+    <div class="imap"><span class="lead">Ingredients:</span>${chips}</div>
+    <div class="legend"><span><i class="sw sev-hi"></i>High risk</span><span><i class="sw sev-mid"></i>Risk</span><span><i class="sw sev-good"></i>Benefit</span><span><i class="sw sev-none"></i>No strong evidence</span><span><i class="sw unres"></i>Not researched</span></div>
     <div class="ipanels">${panels}</div>
     ${p.not_researched.length ? `<p class="note">Not researched (limit reached): ${p.not_researched.map(esc).join(", ")}</p>` : ""}</div>`;
 }
-// The balance tilts towards the side with the stronger evidence (0-4 each). A tilt of 7 degrees per point, at most 24.
+// A simple gavel above the verdict. The strengths for and against are shown in the caption underneath.
 function scaleSvg(forS, againstS) {
-  const ang = Math.max(-24, Math.min(24, (againstS - forS) * 7)) * -1, r = ang * Math.PI / 180, L = 96, cx = 130, cy = 30;
-  const lx = cx - L * Math.cos(r), ly = cy + L * Math.sin(r), rx = cx + L * Math.cos(r), ry = cy - L * Math.sin(r);
-  const pan = (x, y, color, label, n) => `<g><line x1="${x}" y1="${y}" x2="${x - 30}" y2="${y + 42}" stroke="#7f95ad" stroke-width="1.5"/><line x1="${x}" y1="${y}" x2="${x + 30}" y2="${y + 42}" stroke="#7f95ad" stroke-width="1.5"/>
-    <path d="M${x - 36} ${y + 42} h72 a36 14 0 0 1 -72 0z" fill="${color}"/><text x="${x}" y="${y + 62}" text-anchor="middle" font-size="11" font-weight="700" fill="#0b2540">${label} ${n}/4</text></g>`;
-  return `<svg class="scale" viewBox="0 0 260 120" role="img" aria-label="Balance: for ${forS} of 4, against ${againstS} of 4">
-    <path d="M${cx} ${cy} v70 M${cx - 28} 100 h56" stroke="#7f95ad" stroke-width="3" stroke-linecap="round" fill="none"/>
-    <line x1="${lx}" y1="${ly}" x2="${rx}" y2="${ry}" stroke="#0b2540" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="5" fill="#0b2540"/>
-    ${pan(lx, ly, "#1f6feb", "For", forS)}${pan(rx, ry, "#c4243c", "Against", againstS)}</svg>`;
+  return `<svg class="scale gavel" viewBox="0 0 120 80" role="img" aria-label="Gavel: for ${forS} of 4, against ${againstS} of 4">
+    <rect x="14" y="66" width="68" height="9" rx="1" fill="#171512"/>
+    <g transform="rotate(-35 62 36)"><rect x="56" y="30" width="6" height="46" rx="1.5" fill="none" stroke="#171512" stroke-width="3"/>
+      <rect x="40" y="8" width="38" height="24" rx="2" fill="#171512"/><rect x="36" y="11" width="5" height="18" fill="#171512"/><rect x="77" y="11" width="5" height="18" fill="#171512"/></g></svg>`;
 }
 function bullets(text, papers, moved) {
   const lines = String(text || "").split(/\r?\n/).map(l => l.trim().replace(/^[-*•]\s*/, "")).filter(Boolean);
@@ -290,7 +409,7 @@ function bullets(text, papers, moved) {
     const limit = rest.find(x => /^limit:/i.test(x)), src = rest.find(x => !/^limit:/i.test(x)) || "";
     const eu = /^EU(?:$|\s)/i.test(src) || /^EU:/i.test(finding);
     const wasMoved = (moved || []).some(m => m.includes(finding.slice(0, 40)));
-    return `<li class="${wasMoved ? "moved" : ""}">${wasMoved ? '<span class="mv">Moved here by the judge</span>' : ""}<div>${esc(finding.replace(/\s*\(?PMID[:\s]*\d+\)?/gi, "").replace(/\s+([.,;])/g, "$1"))}</div>${limit ? `<div class="limit"><b>Limit</b> ${esc(limit.replace(/^limit:\s*/i, ""))}</div>` : ""}${eu ? '<span class="chip">EU</span>' : ""}</li>`;
+    return `<li class="${wasMoved ? "moved" : ""}"><div>${esc(finding.replace(/\s*\(?PMID[:\s]*\d+\)?/gi, "").replace(/\s+([.,;])/g, "$1"))}</div>${limit ? `<div class="limit"><b>Limit</b> ${esc(limit.replace(/^limit:\s*/i, ""))}</div>` : ""}${eu ? '<span class="chip">EU</span>' : ""}</li>`;
   }).join("") + "</ul>";
 }
 function renderDebate(d, reply) {
@@ -304,13 +423,30 @@ function renderDebate(d, reply) {
     <div class="note">Strength for ${v.for_strength}/4, against ${v.against_strength}/4. Cherry-picking check: ${esc(v.cherry_picking)}</div>
     <div class="note">${d.side_checked === false ? "Side check could not run: findings are shown in the columns the debaters chose." : (d.moved ? `Side check moved ${d.moved} finding${d.moved > 1 ? "s" : ""} to the column it supports.` : "Side check: every finding is in the column it supports.")}</div></div></div>`;
 }
+// Better alternatives: options in the same category with fewer flagged ingredients, each with its own scores as coloured tags.
+const nsTag = g => g ? `<span class="stag ns-${g}" title="Nutri-Score">Nutri-Score ${g.toUpperCase()}</span>` : '<span class="stag unk">No Nutri-Score</span>';
+const novaTag = n => n ? `<span class="stag nova-${n}" title="NOVA group">NOVA ${n}</span>` : '<span class="stag unk">No NOVA score</span>';
+const nameBlock = (name, brand) => `<div class="pname">${esc(name)}</div>${brand ? `<div class="pbrand">${esc(brand)}</div>` : ""}`;
+const SCORE_KEY = `<details class="score-key"><summary>What do Nutri-Score and NOVA mean?</summary>
+  <p><b>Nutri-Score</b> rates a food's overall nutritional quality from <span class="stag ns-a">A</span> (better) to <span class="stag ns-e">E</span> (poorer), from its calories, sugar, saturated fat and salt against its fibre, protein, fruit, vegetables and nuts, per 100 g.</p>
+  <p><b>NOVA</b> groups foods by how processed they are: <span class="stag nova-1">1</span> unprocessed or minimally processed, <span class="stag nova-2">2</span> processed culinary ingredients, <span class="stag nova-3">3</span> processed foods, <span class="stag nova-4">4</span> ultra-processed.</p></details>`;
+function renderRecs(r) {
+  const rows = r.options.map(x => `<div class="rec">
+      <div class="rec-name">${nameBlock(x.name, x.brand)}</div>
+      <div class="scores">${nsTag(x.nutriscore)}${novaTag(x.nova)}</div>
+      <div class="rec-flag">${x.flagged_ingredients.length ? `${x.flagged_ingredients.length} flagged: ${x.flagged_ingredients.map(esc).join(", ")}` : "No flagged ingredients"}</div>
+      <button class="ghost rec-go" data-pick="${esc(x.code)}">Check this one</button></div>`).join("");
+  return `<div class="card fade recs"><div class="nf-title small">Better alternatives</div><div class="nf-rule"></div>
+    ${rows || `<p class="full">${esc(r.note || "No alternative passed every check.")}</p>`}
+    ${SCORE_KEY}</div>`;
+}
 function renderChoice(opts) {
   return `<div class="card fade"><h2>Which product?</h2>${opts.map(o => `<div><a href="#" data-pick="${esc(o.code)}">${esc(o.product_name)}</a> <span class="note">${esc(o.code)}</span></div>`).join("")}</div>`;
 }
 function renderTrace(r) {
   const t = r.tokens || {};
   return `<details><summary>Trace: ${r.tool_calls.length} tool call(s), ${t.model_calls ?? 0} pipeline model call(s), ${(t.agent||0)+(t.pipeline_prompt||0)+(t.pipeline_completion||0)} tokens</summary>
-    <pre>${esc(r.tool_calls.map(c => `TOOL ${c.name}(${JSON.stringify(c.args)}) -> ${c.result_chars} chars`).concat(r.trace).join("\n"))}
+    <pre>${esc((r.agents && r.agents.length ? [`AGENTS ${r.agents.join(" -> ")}`] : []).concat(r.tool_calls.map(c => `TOOL ${c.name}(${JSON.stringify(c.args)}) -> ${c.result_chars} chars`)).concat(r.trace).join("\n"))}
 ${r.guardrail ? `guardrail: ${r.guardrail.passed ? "passed" : "replaced with safe reply"} after ${r.guardrail.attempts} attempt(s)` : ""}
 tokens: agent ${t.agent||0}, pipeline prompt ${t.pipeline_prompt||0}, pipeline completion ${t.pipeline_completion||0}</pre></details>`;
 }
@@ -333,6 +469,7 @@ async function send(text) {
     if (r.product) add("", renderProduct(r.product, r.reply));
     else if (r.debate) add("", renderDebate(r.debate, r.reply));
     else add("msg bot fade md", md(r.reply));
+    if (r.recommendations) add("", renderRecs(r.recommendations));
     if (r.needs_choice) add("", renderChoice(r.needs_choice));
     add("", renderTrace(r));
   } catch (e) { wait.remove(); add("msg bot", "The request failed: " + esc(e.message)); }

@@ -85,3 +85,81 @@ def test_the_page_is_never_served_from_a_stale_browser_cache():
 
     r = TestClient(app).get("/")
     assert r.status_code == 200 and "no-cache" in r.headers["cache-control"]
+
+
+def test_run_product_sets_the_breakdown_and_runs_once_per_barcode(monkeypatch):
+    # The web app calls run_product for a bare barcode so the page always gets the ingredient breakdown.
+    import ingredient_checker.agent as agent_mod
+    from ingredient_checker.agent import State
+    from ingredient_checker.models import Profile
+    calls = []
+
+    def fake(text, profile, deps, trace=None):
+        calls.append(text)
+        return agent_mod.NeedsChoice(options=[{"code": text, "product_name": "Demo"}])
+    monkeypatch.setattr(agent_mod, "run_check_product", fake)
+    state = State(profile=Profile(), deps=None)
+    first = agent_mod.run_product(state, "009800895250")
+    again = agent_mod.run_product(state, "009800895250")
+    assert state.product is not None and first == again and calls == ["009800895250"]
+
+
+class _Router:
+    """Stands in for the model: says whether a message is a health claim."""
+    def __init__(self, is_claim):
+        self.is_claim, self.asked = is_claim, 0
+
+    def structured(self, system, user, schema, effort="low"):
+        self.asked += 1
+        return schema(is_claim=self.is_claim)
+
+
+def _routed(monkeypatch, message, is_claim):
+    import ingredient_checker.agent as agent_mod
+    from ingredient_checker.agent import State
+    from ingredient_checker.models import Profile
+    ran = []
+    monkeypatch.setattr(agent_mod, "run_product", lambda state, text: ran.append(("product", text)))
+    router = _Router(is_claim)
+
+    class Deps:
+        llm = router
+    state = State(profile=Profile(), deps=Deps())
+    agent_mod.route_message(state, message)
+    return state, ran, router
+
+
+def test_a_health_question_is_marked_as_a_claim_so_the_server_can_check_the_debate_ran(monkeypatch):
+    state, ran, _ = _routed(monkeypatch, "Does chewing sugar-free gum reduce cavities?", True)
+    assert state.route == "claim" and ran == []  # the router agent runs the debate; the backstop only steps in if it did not
+
+
+def test_a_barcode_is_checked_straight_away_without_asking_the_router(monkeypatch):
+    state, ran, router = _routed(monkeypatch, "009800895250", True)
+    assert state.route == "product" and ran == [("product", "009800895250")] and router.asked == 0
+
+
+def test_chat_that_is_not_a_claim_is_left_to_the_router(monkeypatch):
+    assert _routed(monkeypatch, "Why is that one flagged?", False)[0].route == ""
+    state, ran, router = _routed(monkeypatch, "thanks", True)
+    assert state.route == "" and router.asked == 0  # not a question: no routing call at all
+
+
+def test_the_backstop_runs_the_debate_and_the_recommendations_the_agents_skipped(monkeypatch):
+    import ingredient_checker.app as app_mod
+    from ingredient_checker.agent import State
+    from ingredient_checker.models import IngredientList, Profile
+    from ingredient_checker.pipeline import ProductResult
+    done = []
+    monkeypatch.setattr(app_mod, "run_claim", lambda state, text: done.append("debate"))
+    monkeypatch.setattr(app_mod, "recommend_in_code", lambda state: done.append("recommendations"))
+    state = State(profile=Profile(), deps=None, route="claim")
+    app_mod._backstop(state, "does sugar cause acne?")
+    state = State(profile=Profile(), deps=None, route="product", product=ProductResult(IngredientList("barcode", ["sugar"]), []))
+    app_mod._backstop(state, "009800895250")
+    assert done == ["debate", "recommendations"]
+
+
+def test_a_question_without_a_question_mark_is_still_routed(monkeypatch):
+    state, _, router = _routed(monkeypatch, "does sugar cause acne", True)
+    assert state.route == "claim" and router.asked == 1

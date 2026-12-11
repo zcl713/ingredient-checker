@@ -99,6 +99,16 @@ def _is_avoidance(summary: str, *names: str) -> bool:
     return False
 
 
+_ORGANIC = re.compile(r"\b(?:certified\s+|100\s*%\s*|usda\s+)?organic\b|\bbio\b|\bbiologique\b", re.IGNORECASE)
+
+
+def evidence_term(label: str) -> str:
+    """The name to look evidence up by. 'Organic' says how a food was farmed, not what it is, so 'organic cane sugar' is
+    researched as 'cane sugar'. The label the user sees keeps the word."""
+    stripped = re.sub(r"\s+", " ", _ORGANIC.sub(" ", label)).strip(" ,-")
+    return stripped or label
+
+
 def _from_literature(finding: IngredientFinding, term: str, reviews: ReviewSource, llm: LLM) -> IngredientFinding:
     papers = reviews.search(f"{term} AND (systematic[sb] OR meta-analysis[pt])", 5)
     if not papers:
@@ -107,7 +117,7 @@ def _from_literature(finding: IngredientFinding, term: str, reviews: ReviewSourc
     reading = llm.structured(_LIT_SYSTEM, f"Ingredient: {term}\n\n{listing}", LiteratureReading)
     known = {p.pmid for p in papers}
     items = [i for i in reading.items if i.pmid in known and i.direction in ("concern", "benefit") and i.ingredient_is_exposure
-             and len(i.summary.strip()) >= 15 and not _is_avoidance(i.summary, term, finding.label_name) and _same_subject(i.substance, term, finding.label_name)]
+             and len(i.summary.strip()) >= 15 and not _is_avoidance(i.summary, term, evidence_term(finding.label_name)) and _same_subject(i.substance, term, evidence_term(finding.label_name))]
     if not items:
         return replace(finding, summary=_join(finding.summary, "No strong evidence found."))
     flags = list(finding.flags)
@@ -124,5 +134,5 @@ def find_evidence(finding: IngredientFinding, ingredient: Ingredient | None, opi
         result = _from_opinion(finding, ingredient, opinions, llm)
         if result:
             return result
-    term = ingredient.name if ingredient else finding.label_name
+    term = ingredient.name if ingredient else evidence_term(finding.label_name)
     return _from_literature(finding, term, reviews, llm)

@@ -49,6 +49,13 @@ class IngredientList:
     product_name: str | None = None
     allergens_declared: list[str] = field(default_factory=list)  # EU allergen ids the database lists
     notes: list[str] = field(default_factory=list)  # data-quality warnings shown to the user
+    # What the database says about the product itself (empty for a pasted list). The recommendation search needs these.
+    code: str | None = None
+    brand: str = ""
+    categories: list[str] = field(default_factory=list)  # Open Food Facts category tags, general to specific
+    countries: list[str] = field(default_factory=list)   # where it is sold, e.g. en:united-states
+    nutriscore: str | None = None  # a (best) to e
+    nova: int | None = None        # 1 unprocessed to 4 ultra-processed
 
 
 @dataclass

@@ -50,7 +50,8 @@ class Http:
 
 class OpenFoodFacts:
     FIELDS = ("code,product_name,lang,ingredients_text,ingredients_text_en,ingredients_text_fr,ingredients_text_de,"
-              "ingredients_text_es,ingredients_text_it,allergens_tags,categories_tags,image_url,nova_group,nutriscore_grade")
+              "ingredients_text_es,ingredients_text_it,allergens_tags,traces_tags,categories_tags,image_url,nova_group,nutriscore_grade,"
+              "brands,countries_tags,ingredients_analysis_tags,additives_n")
 
     def __init__(self, http: Http | None = None, host: str = "world.openfoodfacts.org"):
         self.http, self.host = http or Http(), host
@@ -63,6 +64,17 @@ class OpenFoodFacts:
     def search(self, query: str, n: int = 5) -> list[dict]:
         r = self.http.get("https://search.openfoodfacts.org/search", {"q": query, "page_size": n, "fields": "code,product_name"})
         return r.json().get("hits", []) if r else []
+
+    def category(self, tag: str, country: str | None = None, n: int = 50) -> list[dict]:
+        """Products in one category tag (e.g. en:hazelnut-spreads), most scanned first, with the fields a check needs."""
+        params = {"categories_tags": tag, "page_size": n, "fields": self.FIELDS, "sort_by": "unique_scans_n"}
+        if country:
+            params["countries_tags"] = country
+        r = self.http.get(f"https://{self.host}/api/v2/search", params)
+        try:
+            return r.json().get("products", []) if r else []
+        except ValueError:  # the search API answers with an HTML page when it is rate-limited
+            return []
 
 
 

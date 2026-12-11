@@ -3,7 +3,7 @@ import sys
 import types
 
 from ingredient_checker import llm as llm_module
-from ingredient_checker.agent import build_agent
+from ingredient_checker.team import build_agent
 from ingredient_checker.llm import GeminiLLM, IngredientNames
 
 

@@ -51,3 +51,17 @@ _Avoid_: Question, myth
 **Verdict**:
 The judge's score of the case for and against a **Claim**, weighted by **Evidence tier**.
 _Avoid_: Answer, ruling
+
+### Recommendations
+
+**Option**:
+A **Product** in the same category as the one checked that passes every recommendation check: it fits the **Profile**, has fewer flagged **Ingredients** (as few, if the original is already healthy), and has no worse Nutri-Score or NOVA group.
+_Avoid_: Alternative, swap, healthier product
+
+**Brief**:
+What the product agent hands to the recommendation agent: the category, the original's flagged **Ingredients** and scores, and what the **Profile** requires.
+_Avoid_: Request, query
+
+**Already healthy**:
+A **Product** with no flagged **Ingredient**, and a Nutri-Score of A or B and a NOVA group of 1 or 2 where known; an **Option** for it only needs to be as good.
+

@@ -63,6 +63,11 @@ _EGG_MODIFIERS = {"whole", "fresh", "dried", "dry", "powdered", "liquid", "paste
 def _tidy(parts: list[str]) -> list[str]:
     out, vitamins = [], False
     for p in parts:
+        if p.lstrip().startswith(("*", "†")):
+            continue  # the footnote itself: '*Organic ingredients'
+        p = re.sub(r"\s+", " ", p.replace("*", "").replace("†", "")).strip()  # footnote marks: 'sugar*', 'cocoa†'
+        if not p:
+            continue
         if re.fullmatch(r"vitamins?", p, re.IGNORECASE):
             vitamins = True  # "vitamins (A, C, E)": the letters that follow are the vitamins
             continue
@@ -141,14 +146,30 @@ def _from_product(product: dict, source: str, translate=None) -> IngredientList:
         product_name=product.get("product_name"),
         allergens_declared=[OFF_ALLERGEN_IDS[t] for t in product.get("allergens_tags", []) if t in OFF_ALLERGEN_IDS],
         notes=notes,
+        **product_facts(product),
     )
+
+
+def product_facts(product: dict) -> dict:
+    """Category, country, brand and scores as Open Food Facts gives them; missing values stay empty."""
+    grade = str(product.get("nutriscore_grade") or "").lower()
+    try:
+        nova = int(product.get("nova_group")) if product.get("nova_group") not in (None, "") else None
+    except (TypeError, ValueError):
+        nova = None
+    return {"code": product.get("code") or None, "brand": (product.get("brands") or "").split(",")[0].strip(),
+            "categories": [t for t in product.get("categories_tags", []) if isinstance(t, str)],
+            "countries": [t for t in product.get("countries_tags", []) if isinstance(t, str)],
+            "nutriscore": grade if grade in ("a", "b", "c", "d", "e") else None, "nova": nova if nova in (1, 2, 3, 4) else None}
 
 
 def _by_barcode(barcode: str, off: OpenFoodFactsLike, llm: LLM | None = None) -> IngredientList:
     product = off.product(barcode)
     if not product:
         raise LookupError(f"Barcode {barcode} is not in Open Food Facts. Please try the product name or paste the ingredient list.")
-    return _from_product(product, f"Open Food Facts barcode {barcode} ({product.get('product_name', 'unnamed')})", _translator(llm) if llm else None)
+    result = _from_product(product, f"Open Food Facts barcode {barcode} ({product.get('product_name', 'unnamed')})", _translator(llm) if llm else None)
+    result.code = result.code or barcode
+    return result
 
 
 def _by_name(query: str, off: OpenFoodFactsLike, llm: LLM | None = None) -> IngredientList | NeedsChoice:

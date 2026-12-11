@@ -10,7 +10,10 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from ingredient_checker.agent import RecordRun, State, build_agent, debate_eu_position
+from ingredient_checker.agent import RecordRun, State, debate_eu_position, route_message, run_claim
+from ingredient_checker.pipeline import ProductResult
+from ingredient_checker.recommend import brief_dict, option_dict
+from ingredient_checker.team import build_agent, recommend_in_code
 from ingredient_checker.guardrail import canonical_links, check_reply, run_guarded
 from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.intake import NeedsChoice
@@ -55,6 +58,7 @@ def _serialize(state: State) -> dict:
     elif p is not None:
         out["product"] = {
             "name": p.ingredients.product_name, "source": p.ingredients.source, "notes": p.ingredients.notes,
+            "brand": p.ingredients.brand, "nutriscore": p.ingredients.nutriscore, "nova": p.ingredients.nova,
             "resolved": resolved_label(p.ingredients),
             "findings": [{"ingredient": f.label_name, "matched_as": f.name, "flags": _flags(f.flags), "summary": f.summary, "takeaway": row_takeaway(f),
                           "tier": f.tier, "sources": f.sources} for f in p.findings],
@@ -65,7 +69,26 @@ def _serialize(state: State) -> dict:
         cases = {k: {"argument": c.argument, "pmids": c.pmids} for k, c in (("for", d.for_case), ("against", d.against_case))}
         out["debate"] = {"claim": d.claim, **cases, "papers": d.papers, "verdict": d.verdict.model_dump(), "reasoning_inspected": d.reasoning_inspected, "moved": d.moved, "moved_texts": d.moved_texts, "side_checked": d.side_checked,
                          "eu_position": debate_eu_position(d.eu_position)}
+    r = state.recommendations
+    if r:
+        b = r.brief
+        out["recommendations"] = {
+            "category": b.category_label, "category_tag": b.category_tag, "already_healthy": b.already_healthy,
+            "original": {"name": b.original_name, "nutriscore": b.original.nutriscore, "nova": b.original.nova,
+                         "flagged": list(b.original.flagged)},
+            "must_fit": b.profile_summary, "searched": r.searched, "note": r.note, "rule": brief_dict(b)["rule"],
+            "options": [option_dict(o) for o in r.options],
+        }
     return out
+
+
+def _backstop(state: State, message: str) -> None:
+    """Whatever the agents decided, a claim gets its debate and a checked product gets its recommendations."""
+    if state.route == "claim" and state.debate is None:
+        state.trace.append("Backstop: the router did not finish the debate, so it ran in code")
+        run_claim(state, message)
+    if isinstance(state.product, ProductResult) and state.recommendations is None:
+        recommend_in_code(state)
 
 
 @app.get("/api/health")
@@ -81,6 +104,8 @@ async def chat(req: ChatRequest):
     hooks = RecordRun()
     before = dict(llm.usage)
     message = req.message.strip()
+    # A barcode always gets its ingredient breakdown and a health question always gets the debate, whatever the model decides.
+    await asyncio.to_thread(route_message, state, message)
 
     def generate(feedback: str | None) -> str:
         text = message if not feedback else f"{message}\n\n[Reviewer feedback on your previous draft: {feedback}]"
@@ -96,10 +121,11 @@ async def chat(req: ChatRequest):
     except Exception as e:  # noqa: BLE001 - the page should show the failure, not hang
         return {"session_id": session_id, "reply": f"Something went wrong while checking that ({type(e).__name__}: {e}).",
                 "profile": asdict(state.profile), "profile_changed": False, "trace": state.trace, "tool_calls": hooks.tool_calls, "error": True}
+    await asyncio.to_thread(_backstop, state, message)
     usage = {k: llm.usage[k] - before[k] for k in llm.usage}
     return {"session_id": session_id, "reply": canonical_links(reply), "guardrail": {"attempts": attempts, "passed": passed},
             "profile": asdict(state.profile), "profile_changed": state.profile_changed,
-            "trace": state.trace, "tool_calls": hooks.tool_calls,
+            "trace": state.trace, "tool_calls": hooks.tool_calls, "agents": state.agents,
             "tokens": {"agent": hooks.total_tokens, "pipeline_prompt": usage["prompt_tokens"], "pipeline_completion": usage["completion_tokens"], "model_calls": usage["calls"]},
             **_serialize(state)}
 

@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 
 from ingredient_checker.analysis import flag_ingredients
-from ingredient_checker.evidence import OpinionSource, ReviewSource, find_evidence
+from ingredient_checker.evidence import OpinionSource, ReviewSource, evidence_term, find_evidence
 from ingredient_checker.health_claims import HealthClaims
 from ingredient_checker.intake import NeedsChoice, OpenFoodFactsLike, resolve
 from ingredient_checker.llm import LLM
@@ -49,7 +49,7 @@ def research_one(f: IngredientFinding, deps: Deps, profile: Profile) -> Ingredie
     """Look one ingredient up in the evidence, once: the same ingredient in another product comes from the cache."""
     key = (f.label_name.casefold().strip(), json.dumps({k: v for k, v in asdict(profile).items() if k != "notes"}, sort_keys=True))  # the profile decides which flags it carries
     if key not in deps.cache:
-        deps.cache[key] = find_evidence(f, deps.matcher.match(f.label_name), deps.opinions, deps.reviews, deps.llm)
+        deps.cache[key] = find_evidence(f, deps.matcher.match(evidence_term(f.label_name)), deps.opinions, deps.reviews, deps.llm)
     return deps.cache[key]
 
 
