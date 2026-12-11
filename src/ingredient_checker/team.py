@@ -252,8 +252,8 @@ def find_candidates_tool(ctx: RunContextWrapper[State]) -> str:
         state.memo["candidates"] = searched
         # The agent has taken over this step: if it judges no candidate to be the same kind of product, that stands.
         state.recommendations = Recommendations(state.brief, [], [], searched,
-                                                f"No candidate in {state.brief.category_label} was the same kind of product and passed every check."
-                                                if state.candidates else f"No product in {state.brief.category_label} passed the first checks.")
+                                                f"None of the {state.brief.category_label} found is the same kind of product, fits your profile and has fewer flagged ingredients."
+                                                if state.candidates else f"None of the {state.brief.category_label} found fits your profile and has fewer flagged ingredients.")
     return json.dumps({"brief": brief_dict(state.brief), "categories_searched": state.memo["candidates"],
                        "candidates": [{"code": c.code, "name": c.name, "brand": c.brand, "nutriscore": c.quick.nutriscore,
                                        "nova": c.quick.nova, "eu_flagged": c.quick.eu, "ingredients": c.ilist.label_names[:12]}
@@ -290,7 +290,7 @@ def _store(state: State, options) -> None:
     passed = (prev.options if prev else []) + [o for o in options if o.passed]
     rejected = (prev.rejected if prev else []) + [o for o in options if not o.passed]
     passed = sorted({o.code: o for o in passed}.values(), key=lambda o: o.score.flags)[:MAX_VERIFIED]
-    note = "" if passed else f"No product in {state.brief.category_label} passed every check."
+    note = "" if passed else f"None of the {state.brief.category_label} found fits your profile and has fewer flagged ingredients."
     state.recommendations = Recommendations(state.brief, passed, rejected, state.memo.get("candidates", []), note)
 
 

@@ -4,30 +4,35 @@ An agent for everyday consumers who want healthier choices. Give it a barcode, a
 
 Evidence order: **EU sources first** (EFSA opinions, EU allergen law), then **systematic reviews and meta-analyses** from PubMed where the EU is silent. All output is advice, never an instruction.
 
-**Deployed agent:** _add the Cloud Run URL here after deploying (also in `submission.json`)._
+**Deployed agent:** https://ingredient-checker-git-985565392273.northamerica-northeast1.run.app
+
+## Three tasks for the grader
+
+Before the first two tasks, set the profile in the left panel. It is saved in your browser.
+
+1. **Barcode with better alternatives.** Tick **Vegan** and the **nuts** allergy, then type `009800895250` (Nutella) and press Check. About 30 seconds.
+   You should see that it conflicts with your profile, then the ingredient breakdown: each ingredient underlined by what the evidence says (red: high risk, amber: risk, green: benefit, grey: no strong evidence), the Nutri-Score and NOVA tags, and the findings with their sources. Below it, a **Better alternatives** card lists products from the same category that fit your profile and have fewer flagged ingredients. Press **Check this one** on an alternative to get the same breakdown for it (an alternative with nothing flagged gets no alternatives of its own).
+2. **A product with no suitable alternative.** Keep **Vegan** ticked (or tick the **milk** allergy instead), then type `689544083009` (Fage 5% Greek Yogurt). About 30 seconds.
+   You should see the ingredient breakdown and that it conflicts with your profile, and the Better alternatives card saying none of the Greek-style yogurts found fits your profile: they are all dairy.
+3. **Claim debate.** Type `Does excessive sugar intake give you acne?` and press Check. About 2 minutes.
+   You should see an "Evidence for" and an "Evidence against" column, each built by its own agent from PubMed systematic reviews and meta-analyses, with links to the papers. Below them, the router agent's **Final answer** (supported, mixed or not supported), with a cherry-picking check.
+
+Every reply passes the advice-only guardrail. The **Trace** panel under each answer shows which agents ran, in order, their tool calls, and the tokens used.
 
 ## Run it locally
 
 ```bash
 pip install -r requirements.txt          # Python 3.11+
-cp .env.example .env                     # .env is git-ignored (it holds your settings); set GOOGLE_CLOUD_PROJECT in it
-gcloud auth application-default login    # Gemini runs on Vertex AI, as in the course examples
+cp .env.example .env                     # .env is git-ignored; set GOOGLE_CLOUD_PROJECT in it
+gcloud auth application-default login    # Gemini runs on Vertex AI
 PYTHONPATH=src uvicorn ingredient_checker.app:app --port 8080
 ```
 
-Tests and evals: `python -m pytest` and `python evals/run.py` (add `--llm` for the model-graded parts).
+Tests: `python -m pytest`.
 
-## Two tasks for the grader
+## Tests
 
-First, in the left panel set your profile: tick **Vegan** and the **nuts** allergy. It is saved in your browser.
-
-1. **Barcode against a profile.** Type `009800895250` (Nutella), `099482522605` (Whole Foods Organic Ketchup), `689544083009` (Fage 5% Greek Yogurt), `855230002009` (Kimchi) and press Check.
-   You should see the ingredient label, then a **Better alternatives** panel (only when an ingredient is flagged or the product conflicts with the profile): options from the same Open Food Facts category that pass four checks (same category, fit the profile, fewer flagged ingredients or as few when the original is already healthy, no worse Nutri-Score or NOVA group), or a line saying none passed.
-
-2. **Claim debate.** Type `Does excessive sugar intake give you acne?`.
-   You should see a "For" and an "Against" column, each citing PubMed systematic reviews (links) with tier 2, a judge verdict with a 0-4 strength for each side, "Reasoning inspected: yes", and a cherry-picking note.
-
-Every reply passes the advice-only guardrail first. The Trace panel shows how many attempts it took.
+`python -m pytest` runs the unit tests at each seam: intake, ingredient matching, evidence, guardrail, the recommendation gates, the agent tools and routing.
 
 ## Concepts and where they live
 
@@ -49,7 +54,6 @@ Every reply passes the advice-only guardrail first. The Trace panel shows how ma
 | Dynamic reasoning effort | `team.py` (`_model`): high for the router and case builders, default for the product and recommendation agents; `llm.py` (`effort`) |
 | Memory across sessions | `static/index.html` (profile in `localStorage`), `agent.py` (`save_profile`); see `docs/adr/0002` |
 | Context trimming | `sources.py` (`trim_opinion` cuts a 1 MB EFSA opinion to about 2,000 tokens) |
-| Offline eval suite | `evals/run.py` and `evals/*.jsonl` (paused; the new agents are not covered yet) |
 
 ## Data sources
 

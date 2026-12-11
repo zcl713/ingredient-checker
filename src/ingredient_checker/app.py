@@ -5,7 +5,7 @@ import uuid
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from agents import Runner, SQLiteSession
+from agents import ModelBehaviorError, Runner, SQLiteSession
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -82,6 +82,10 @@ def _serialize(state: State) -> dict:
     return out
 
 
+def _conflicts(state: State) -> bool:
+    return isinstance(state.product, ProductResult) and any(x.kind == "profile_conflict" for f in state.product.findings for x in f.flags)
+
+
 def _backstop(state: State, message: str) -> None:
     """Whatever the agents decided, a claim gets its debate and a checked product gets its recommendations."""
     if state.route == "claim" and state.debate is None:
@@ -109,7 +113,13 @@ async def chat(req: ChatRequest):
 
     def generate(feedback: str | None) -> str:
         text = message if not feedback else f"{message}\n\n[Reviewer feedback on your previous draft: {feedback}]"
-        return asyncio.run(Runner.run(agent, text, session=session, context=state, hooks=hooks)).final_output
+        try:
+            return asyncio.run(Runner.run(agent, text, session=session, context=state, hooks=hooks)).final_output
+        except ModelBehaviorError as e:
+            # Seen live: with an earlier product check in the history, the router called the product agent's tool itself.
+            # One retry without the history; the stored product and claim results are reused, so no work is repeated.
+            state.trace.append(f"Agent error, retrying without the chat history: {e}")
+            return asyncio.run(Runner.run(agent, text, context=state, hooks=hooks)).final_output
 
     def check(reply: str):
         result = check_reply(reply, state.findings, llm, question=message)
@@ -119,6 +129,14 @@ async def chat(req: ChatRequest):
     try:
         reply, attempts, passed = await asyncio.to_thread(run_guarded, generate, check)
     except Exception as e:  # noqa: BLE001 - the page should show the failure, not hang
+        if state.route:  # the breakdown or the debate already ran in code: show it rather than an error
+            state.trace.append(f"Agent run failed ({type(e).__name__}); showing the results computed in code")
+            await asyncio.to_thread(_backstop, state, message)
+            reply = ("Here is what the sources say about that claim." if state.route == "claim"
+                     else "Here is the ingredient breakdown." + (" This product conflicts with your profile." if _conflicts(state) else ""))
+            return {"session_id": session_id, "reply": reply, "guardrail": {"attempts": 0, "passed": True},
+                    "profile": asdict(state.profile), "profile_changed": state.profile_changed, "trace": state.trace,
+                    "tool_calls": hooks.tool_calls, "agents": state.agents, **_serialize(state)}
         return {"session_id": session_id, "reply": f"Something went wrong while checking that ({type(e).__name__}: {e}).",
                 "profile": asdict(state.profile), "profile_changed": False, "trace": state.trace, "tool_calls": hooks.tool_calls, "error": True}
     await asyncio.to_thread(_backstop, state, message)

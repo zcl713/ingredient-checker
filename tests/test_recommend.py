@@ -161,3 +161,17 @@ def test_no_alternatives_for_a_product_with_nothing_flagged_that_fits_the_profil
     assert build_brief(NUTELLA, clean, Profile()) is None
     conflict = [IngredientFinding("hazelnuts", flags=[Flag("profile_conflict", 1, "EU allergen law", "EU allergen (nuts)")])]
     assert build_brief(NUTELLA, conflict, Profile(allergens=["nuts"])) is not None  # a profile conflict alone is enough
+
+
+def test_a_dairy_product_with_a_garbled_ingredient_list_is_not_offered_to_a_vegan():
+    # Seen live: 'SKYR NATUR' whose ingredient text was a photographed nutrition panel, vegan status unknown.
+    from ingredient_checker.recommend import usable_list
+    assert not usable_list(["Serviervorschlag -170974467 - Nährwerte tar LIDL 0/100 g 262 kJ/62 kcal", "2 g Fett"])
+    assert usable_list(["oat base", "coconut oil", "live cultures"])
+    brief = build_brief(NUTELLA, FINDINGS, Profile(vegan=True))
+    skyr = product("1", "Skyr Natur", "cultured skimmed milk", categories_tags=["en:dairies", "en:yogurts"],
+                   ingredients_analysis_tags=["en:vegan-status-unknown"])
+    oat = product("2", "Oat yogurt", "oat base, coconut oil", categories_tags=["en:dairies", "en:yogurts", "en:plant-based-yogurts"],
+                  ingredients_analysis_tags=["en:vegan"])
+    found, _ = find_candidates(brief, Profile(vegan=True), Deps(FakeOFF({"en:hazelnut-spreads": [skyr, oat]})))
+    assert [c.code for c in found] == ["2"]

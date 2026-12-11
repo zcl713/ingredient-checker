@@ -163,3 +163,27 @@ def test_the_backstop_runs_the_debate_and_the_recommendations_the_agents_skipped
 def test_a_question_without_a_question_mark_is_still_routed(monkeypatch):
     state, _, router = _routed(monkeypatch, "does sugar cause acne", True)
     assert state.route == "claim" and router.asked == 1
+
+
+def test_an_agent_error_on_a_barcode_still_shows_the_breakdown(monkeypatch):
+    # Seen live: a second barcode in the same chat made the router call the product agent's tool itself.
+    from agents import ModelBehaviorError
+    from fastapi.testclient import TestClient
+    import ingredient_checker.app as app_mod
+    from ingredient_checker.models import IngredientList
+    from ingredient_checker.pipeline import ProductResult
+    runs = []
+
+    async def broken(*a, **k):
+        runs.append(k.get("session"))
+        raise ModelBehaviorError("Tool check_product not found in agent Router")
+
+    def pre_run(state, message):
+        state.route = "product"
+        state.product = ProductResult(IngredientList("barcode", ["sugar"], product_name="Spread"), [])
+    monkeypatch.setattr(app_mod.Runner, "run", broken)
+    monkeypatch.setattr(app_mod, "route_message", pre_run)
+    monkeypatch.setattr(app_mod, "recommend_in_code", lambda state: None)
+    d = TestClient(app_mod.app).post("/api/chat", json={"message": "0084380957741", "session_id": "t-err"}).json()
+    assert not d.get("error") and d["product"] and d["reply"].startswith("Here is the ingredient breakdown")
+    assert len(runs) == 2 and runs[1] is None  # retried once without the chat history

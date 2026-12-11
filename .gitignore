@@ -7,3 +7,5 @@ __pycache__/
 .cache/
 !.env.example
 .devlibs/
+.vscode/
+ingredient-checker-handoff.md

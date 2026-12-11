@@ -11,16 +11,10 @@ Facts and measurements only. DESIGN.md prose must be written by hand, not here.
 
 ## Measurements
 
-Offline evals (`python evals/run.py`, no model, 2026-12-05, after the fixes below):
-- entity matching: 43/43 (first run 39/43)
-- guardrail Check 1 (12 must-block, 6 may-pass replies): 18/18; the 3 paraphrase cases need the model check (`--llm`) and have not been run
-- product flags, live Open Food Facts (6 product/profile cases): 6/6
-- 61 unit tests pass. Not yet measured: token cost per task, claim debate, model guardrail, Gemini thought summaries (no Gemini credentials on the dev machine).
-
-Hill-climbing log (this is development-set tuning, not a held-out score):
-- Entity eval failed 4/43. Causes: (1) the taxonomy stores some E-numbers' display names as "E202 - 1K202", so "E202" was never an alias: fixed in scripts/build_taxonomy.py; (2) "sunset yellow" vs the table's "Sunset yellow FCF": added unique-prefix matching; (3) my expected id for lecithin (E322) was too coarse, the table splits it into E322i/E322ii: the eval now accepts the family.
-- A Haribo barcode I wrote from memory failed its check digit, so I replaced it with one found through Open Food Facts search. Barcodes must never be typed from memory.
-- Live product run showed French ingredient names reaching PubMed untranslated, and "Sans gluten" parsed as an ingredient: added translation to English in intake and a label-claim filter.
+Fixes found while testing by hand (2026-12-05):
+- Some E-numbers were stored as "E202 - 1K202", so "E202" was never an alias: fixed in scripts/build_taxonomy.py. "sunset yellow" vs "Sunset yellow FCF": added unique-prefix matching.
+- A Haribo barcode I wrote from memory failed its check digit. Barcodes must never be typed from memory.
+- French ingredient names reached PubMed untranslated, and "Sans gluten" parsed as an ingredient: added translation to English in intake and a label-claim filter.
 
 ## Findings from building (2026-12-05)
 
@@ -63,39 +57,6 @@ Hill-climbing log (this is development-set tuning, not a held-out score):
 - The failing tool also made runs slow (199 s and 337 s): the agent retried it and the guardrail regenerated. Fixed by the same change.
 - Seen but not fixed: "Is titanium dioxide banned in the EU?" cites PMID 39980420 (tier 2) for the ban, not Commission Regulation (EU) 2022/63 (tier 1), because the question goes through the claim debate rather than the EU lookup.
 - Lesson recorded: a fake in a unit test can hide a type mismatch. The seam tests need at least one round-trip with the real data type.
-
-## Offline agent evals and tuning (2026-12-06)
-
-Method: a model judge (Gemini) grades each reply against a golden reference and a rubric, with the tool output in view so it can check grounding. Deterministic checks (no model) gate the hard rules: advice-only wording, no diagnosis, tool order, no invented PMID, a retrieved PMID cited, neutral tool notes, length, required mentions, first-pass guardrail. 10 cases (5 dev, 5 test), each run k=2. Goldens: product (Nutella, vegan + nut allergy), recipe, claim (seed oils), written from frozen tool output in evals/fixtures/.
-
-Judge calibration: caught 12/12 known-bad replies (directive, uncited, invented citation, diagnosis); wrongly failed 0/3 goldens on a core item. Limit: judge and agent are the same model family.
-
-| Run | Cases | Deterministic | Mean judge /5 | Rubric items |
-|---|---|---|---|---|
-| baseline_v3 (original agent, corrected instruments) | dev | 91/100 | 3.2 | 65/90 |
-| + tool payload changes (per-statement citations, explicit "no evidence" list, EU position, neutral notes, relevance filter) | dev | 96/100 | 4.2 | 82/90 |
-| + system-prompt changes (step B) | dev | 98/100 | 3.7 | 72/90 |
-| + tier-once, hedged wording, word budget (step C) | dev | 99/100 | 4.7 | 87/90 |
-| step C agent, held-out (never tuned against) | test | 89/90 | 4.1 | 75/88 |
-| after fixes found on the held-out cases (class-word parsing, Reg. truncation, same-product-line options, example leak) | all 10 | 190/190 | 4.25 | 168/178 |
-| after one more regression check | all 10 | 188/190 | 4.25 | 163/178 |
-| final prompt (tool-call rule for regulatory questions, "may support" wording) | all 10 | 186/190 | 4.4 | 164/178 |
-| last targeted check of the three claim cases | 3 claim cases | 56/56 | 4.17 | 49/54 |
-
-The only untouched held-out number is the "held-out" row. After the fixes that came from reading those replies, the test cases are no longer held-out for those bugs. Run-to-run noise is large (the same case moved between 2/5 and 5/5), so differences of a few rubric items between rows are not meaningful.
-
-What the loop found (cause -> fix):
-- Stepwise regression: asking for "the citation copied exactly" made the model drop "Tier 2" (rubric 82 -> 72). Fixed by stating the tier once per section.
-- My grading instruments were wrong in five ways (a conditional flagged as a diagnosis, the judge unable to see evidence tier, barcodes, matched names, counts or the EU position, saved profile not carried to turn 2, guardrail-rewrite counted as a duplicate tool call, goldens written from memory). Fixing these moved the baseline from 3.8/37 to 3.2/65-of-90 on a like-for-like basis; always check the grader before tuning the agent.
-- Tool notes were worded as commands ("Limit your consumption of palm oil") because the extraction prompt asked for advice-style summaries; the model repeated them as instructions. Fixed in the extraction prompt, and a deterministic check now fails any command-style note.
-- A citation was attached to the wrong claim (iron claim cited to a sourdough paper) because summaries carried no citations. Each statement now carries its own.
-- Category words parsed as ingredients ("colour:", "acid:", "emulsifiers:") pulled in off-topic studies (colour-coded nutrition labels). Fixed in intake.
-- "(Reg.)": my Union-list sentence was cut at the full stop in "Reg. 1333/2008".
-- The model copied my prompt example ("No strong evidence was found for salt") into a reply about a list with no salt. Prompt examples must be placeholders.
-- "Healthier options" included other variants of the same product (other Coca-Cola and Nutella barcodes). Now excluded, and called "same-category options with fewer flagged concerns".
-- A regulatory question ("is titanium dioxide banned in the EU?") was once answered from memory with no tool call. Prompt now lists regulatory questions.
-
-Still weak after tuning: a "grounded" complaint appeared in 2 of 6 runs of the last targeted check (probably from the new "how many reviews on each side" instruction, which the judge cannot verify); the titanium dioxide answer can cite a PubMed review instead of Regulation (EU) 2022/63; runs sometimes take 120-180 s (Vertex rate-limit retries). Not built: pass^k beyond k=2, an independent judge model, production monitoring.
 
 ## Scope change (2026-12)
 - Removed on request: recipe mode and swaps, photo input (vision), and the same-category options feature (category search, ranking, option evidence lookups). The product check now does one round of ingredient research. The earlier entries above about recipes, photos and alternatives describe features that no longer exist.

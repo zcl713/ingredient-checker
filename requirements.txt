@@ -1,4 +1,4 @@
-openai-agents[litellm]
+openai-agents[litellm]==0.26.2
 litellm>=1.81  # older versions drop Gemini 3 thought signatures on tool calls
 fastapi
 uvicorn

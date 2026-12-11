@@ -106,8 +106,6 @@
   .debate .cols > .card { min-width:0; overflow-wrap:anywhere; border-top:4px solid var(--blue-2); }
   .debate .cols > .card.against { border-top-color:var(--risk-hi); }
   .debate .cols h2 { margin-top:0; }
-  .balance { display:flex; flex-direction:column; align-items:center; gap:2px; }
-  .scale { width:260px; max-width:100%; overflow:visible; } .scale line, .scale path, .scale g { transition:all .6s ease; }
   .evid li.moved { border-color:#f6c26b; background:#fff8e8; animation:slidein .5s ease both; }
   .evid .mv { display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#8a5a00; background:#fde7b5; padding:1px 8px; border-radius:99px; margin-bottom:5px; }
   @keyframes slidein { from { opacity:0; transform:translateX(var(--from, 24px)); } to { opacity:1; transform:none; } }
@@ -119,7 +117,7 @@
   .notes-list { margin:8px 0 0; padding:0; list-style:none; } .notes-list li { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; font-size:13.5px; padding:6px 8px; background:var(--wash); border-radius:10px; margin-bottom:6px; }
   .notes-list button { padding:0 6px; background:none; color:var(--muted); border:none; box-shadow:none; font-size:16px; line-height:1.2; } .notes-list button:hover { color:var(--risk-hi); transform:none; box-shadow:none; }
   .tierbadge { font-size:11px; background:var(--wash); color:var(--blue-dark); border-radius:6px; padding:1px 6px; }
-  pre { background:#eef5ff; padding:9px; border-radius:10px; overflow:auto; font-size:12px; }
+  pre { background:#eef5ff; padding:9px; border-radius:10px; overflow:auto; font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; max-width:100%; }
 
   /* ===== Package-label theme: printed paper on kraft board ===== */
   :root { --ink:#171512; --muted:#6a6252; --line:#cdc3a9; --card:#fbf7ea; --wash:#f1ead6; --blue:#171512; --blue-2:#3b362d; --blue-dark:#171512;
@@ -202,7 +200,6 @@
   .verdict { background:var(--ink); color:var(--card); border:2px solid var(--ink); }
   .verdict h2 { color:var(--card); border-bottom-color:var(--card); font-family:var(--cond); font-size:20px; text-transform:uppercase; letter-spacing:.08em; }
   .verdict .md, .verdict p { color:var(--card); } .verdict a { color:var(--card); border-color:var(--card); }
-  .scale text { font-family:var(--cond); letter-spacing:.06em; text-transform:uppercase; }
   .tierbadge { border-radius:2px; }
   /* product header and better alternatives */
   .prod-head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin:2px 0 10px; }
@@ -219,7 +216,6 @@
   .score-key { margin-top:12px; font-size:12.5px; color:var(--muted); } .score-key summary { font-size:12px; color:var(--ink); text-transform:uppercase; letter-spacing:.08em; font-weight:700; margin-bottom:6px; } .score-key p { margin:0 0 6px; } .score-key b { color:var(--ink); }
   .score-key .stag { padding:2px 5px; font-size:10.5px; }
   @media (max-width:760px){ .rec { grid-template-columns:1fr auto; } .rec-flag { grid-column:1 / -1; } }
-  .scale.gavel { width:96px; margin-bottom:-4px; }
   /* every risk-colour tag gets a pen outline */
   .ichip.sev-hi, .ichip.sev-mid, .ichip.sev-good { border:1.5px solid var(--ink); padding:0 4px; }
   .legend .sw.sev-hi, .legend .sw.sev-mid, .legend .sw.sev-good { border:1.5px solid var(--ink); height:11px; }
@@ -394,13 +390,6 @@ function renderProduct(p, reply) {
     <div class="ipanels">${panels}</div>
     ${p.not_researched.length ? `<p class="note">Not researched (limit reached): ${p.not_researched.map(esc).join(", ")}</p>` : ""}</div>`;
 }
-// A simple gavel above the verdict. The strengths for and against are shown in the caption underneath.
-function scaleSvg(forS, againstS) {
-  return `<svg class="scale gavel" viewBox="0 0 120 80" role="img" aria-label="Gavel: for ${forS} of 4, against ${againstS} of 4">
-    <rect x="14" y="66" width="68" height="9" rx="1" fill="#171512"/>
-    <g transform="rotate(-35 62 36)"><rect x="56" y="30" width="6" height="46" rx="1.5" fill="none" stroke="#171512" stroke-width="3"/>
-      <rect x="40" y="8" width="38" height="24" rx="2" fill="#171512"/><rect x="36" y="11" width="5" height="18" fill="#171512"/><rect x="77" y="11" width="5" height="18" fill="#171512"/></g></svg>`;
-}
 function bullets(text, papers, moved) {
   const lines = String(text || "").split(/\r?\n/).map(l => l.trim().replace(/^[-*•]\s*/, "")).filter(Boolean);
   if (!lines.some(l => l.includes("|"))) return `<div class="md">${md(text)}</div>`;
@@ -417,10 +406,9 @@ function renderDebate(d, reply) {
   const v = d.verdict;
   return `<div class="debate fade"><div class="debate-q">${esc(d.claim.charAt(0).toUpperCase() + d.claim.slice(1))}</div>
     <div class="debate-src">PubMed systematic reviews and meta-analyses, plus EU opinions where they exist</div>
-    <div class="balance">${scaleSvg(v.for_strength, v.against_strength)}<div class="note">Evidence strength: for ${v.for_strength}/4 · against ${v.against_strength}/4</div></div>
     <div class="cols">${side("Evidence for", d.for, "for")}${side("Evidence against", d.against, "against")}</div>
     <div class="card verdict"><h2>Final answer: ${esc(v.conclusion.replace("_"," "))}</h2><p>${esc(v.summary.replace(/\s*\(?PMIDs?[:\s]*[\d,\s]*(?:PMID[:\s]*\d+[,\s]*)*\)?/gi, "").replace(/\s+([.,;])/g, "$1"))}</p>
-    <div class="note">Strength for ${v.for_strength}/4, against ${v.against_strength}/4. Cherry-picking check: ${esc(v.cherry_picking)}</div>
+    <div class="note">Cherry-picking check: ${esc(v.cherry_picking)}</div>
     <div class="note">${d.side_checked === false ? "Side check could not run: findings are shown in the columns the debaters chose." : (d.moved ? `Side check moved ${d.moved} finding${d.moved > 1 ? "s" : ""} to the column it supports.` : "Side check: every finding is in the column it supports.")}</div></div></div>`;
 }
 // Better alternatives: options in the same category with fewer flagged ingredients, each with its own scores as coloured tags.

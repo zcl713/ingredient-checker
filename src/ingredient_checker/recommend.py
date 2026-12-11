@@ -29,6 +29,7 @@ TOO_BROAD = {"en:plant-based-foods-and-beverages", "en:plant-based-foods", "en:b
              "en:fermented-milk-products", "en:cereals-and-potatoes", "en:fruits-and-vegetables-based-foods",
              "en:beverages-and-beverages-preparations", "en:non-alcoholic-beverages", "en:dried-products", "en:farming-products"}
 GRADES = "abcde"
+DAIRY_CATEGORIES = {"en:dairies", "en:milks", "en:yogurts", "en:cheeses", "en:fermented-milk-products", "en:dairy-desserts", "en:creams", "en:butters"}
 PARENTS_FILE = Path(__file__).resolve().parents[2] / "data" / "category_parents.json"  # built by scripts/build_categories.py
 
 
@@ -179,7 +180,8 @@ def build_brief(ilist: IngredientList, findings: list[IngredientFinding], profil
     wider = [a for a in ancestors(chosen) if a.startswith("en:") and a not in TOO_BROAD][:WIDEN_LEVELS]
     original = score(findings, ilist)
     country = "en:united-states" if "en:united-states" in ilist.countries else (ilist.countries[0] if ilist.countries else None)
-    return Brief(chosen, category_label or _label(chosen), ilist.code, ilist.product_name or "the original", ilist.brand, original,
+    label = category_label if category_label and " " in category_label.strip() else _label(chosen)  # the agent may pass the raw tag
+    return Brief(chosen, label, ilist.code, ilist.product_name or "the original", ilist.brand, original,
                  already_healthy(original), list(original.flagged), _profile_words(profile), wider, country)
 
 
@@ -211,11 +213,31 @@ def _off_profile_conflict(product: dict, profile: Profile) -> bool:
     declared = {OFF_ALLERGEN_IDS[t] for t in product.get("allergens_tags", []) + product.get("traces_tags", []) if t in OFF_ALLERGEN_IDS}
     analysis = set(product.get("ingredients_analysis_tags", []))
     name = product.get("product_name") or ""
-    if declared & set(profile.allergens) or any(allergen_in(name, a) for a in profile.allergens):
+    cats = set(product.get("categories_tags", []))
+    # 'Oat yogurt' and 'almond milk' use dairy words for plant products: the name check skips products tagged or named as plant-based.
+    plant = any("plant-based" in c or "vegan" in c for c in cats) or "en:vegan" in analysis or bool(_PLANT_NAME.search(name))
+    if declared & set(profile.allergens) or (not plant and any(allergen_in(name, a) for a in profile.allergens)):
         return True
-    if profile.vegan and ("en:non-vegan" in analysis or contains(name, ANIMAL)):
+    # A dairy category is dairy unless the product is plant-based ('Skyr' with a garbled ingredient list).
+    dairy = not plant and any(c in DAIRY_CATEGORIES or any(a in DAIRY_CATEGORIES for a in ancestors(c)) for c in cats)
+    if dairy and (profile.vegan or "milk" in profile.allergens):
         return True
-    return bool(profile.vegetarian and ("en:non-vegetarian" in analysis or contains(name, MEAT)))
+    # When the profile depends on it, an unknown vegan or vegetarian status means the product cannot be checked.
+    if profile.vegan and ("en:non-vegan" in analysis or "en:vegan-status-unknown" in analysis or (not plant and contains(name, ANIMAL))):
+        return True
+    return bool(profile.vegetarian and ("en:non-vegetarian" in analysis or "en:vegetarian-status-unknown" in analysis or contains(name, MEAT)))
+
+
+_PLANT_NAME = re.compile(r"\b(?:oat|almond|soy|soya|coconut|cashew|rice|pea|plant[- ]based|vegan|dairy[- ]free)\b", re.IGNORECASE)
+_NUTRITION_PANEL = re.compile(r"\b(?:kcal|kj|energy|energie|nutrition|nährwerte|valeurs nutritionnelles|%\s*ri|per 100\s*g|serving size)\b", re.IGNORECASE)
+
+
+def usable_list(names: list[str]) -> bool:
+    """An ingredient list that is really a photographed nutrition panel, or mostly numbers, cannot be checked."""
+    if not names or any(_NUTRITION_PANEL.search(n) for n in names):
+        return False
+    numeric = sum(1 for n in names if sum(ch.isdigit() for ch in n) > len(n) / 3)
+    return numeric <= len(names) / 3
 
 
 def find_candidates(brief: Brief, profile: Profile, deps, limit: int = 6, trace: Callable[[str], None] = lambda _: None) -> tuple[list[Candidate], list[str]]:
@@ -232,7 +254,7 @@ def find_candidates(brief: Brief, profile: Profile, deps, limit: int = 6, trace:
                 continue
             seen.add(code)
             ilist = _from_product(p, f"Open Food Facts barcode {code} ({p.get('product_name', 'unnamed')})")
-            if not ilist.label_names or (ilist.notes and "no ingredient list" in ilist.notes[0]):
+            if not usable_list(ilist.label_names) or (ilist.notes and "no ingredient list" in ilist.notes[0]):
                 continue  # never recommend something whose ingredients cannot be checked
             quick = score(flag_ingredients(ilist, profile, deps.matcher, deps.claims), ilist, researched=False)
             if gate(brief.original, quick, brief.already_healthy):
